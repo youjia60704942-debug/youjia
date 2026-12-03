@@ -1,0 +1,704 @@
+<!-- VERSION: v20261203-1 -->
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>優佳人力 · 員工服務</title>
+  <script src="https://static.line-scdn.net/liff/edge/versions/2.22.3/sdk.js"></script>
+  <script src="./config.js"></script>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --navy: #0f172a;
+      --primary: #2563eb;
+      --green: #16a34a;
+      --red: #dc2626;
+      --amber: #d97706;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", sans-serif;
+      background: var(--bg); color: var(--text); padding-bottom: 84px;
+    }
+    .topbar {
+      background: var(--navy); color: #fff; padding: 14px 18px;
+      display: flex; justify-content: space-between; align-items: center;
+      position: sticky; top: 0; z-index: 20;
+    }
+    .topbar h1 { margin: 0; font-size: 17px; font-weight: 700; }
+    .topbar .user-pill {
+      font-size: 12px; background: rgba(255,255,255,0.14); padding: 4px 10px; border-radius: 999px;
+    }
+    .wrap { max-width: 520px; margin: 0 auto; padding: 14px; }
+    .card {
+      background: var(--card); border-radius: 16px; padding: 18px;
+      box-shadow: 0 2px 8px rgba(15,23,42,0.06); margin-bottom: 14px;
+    }
+    .clock-box { text-align: center; padding: 12px 0 6px; }
+    .clock-time { font-size: 40px; font-weight: 800; letter-spacing: 1px; color: var(--navy); }
+    .clock-date { font-size: 14px; color: var(--muted); margin-top: 2px; }
+    label.field-label { display: block; font-size: 13px; font-weight: 700; color: var(--muted); margin: 12px 0 6px; }
+    select, input[type="text"], input[type="date"], input[type="month"], textarea {
+      width: 100%; padding: 12px; font-size: 16px; border: 1.5px solid var(--border);
+      border-radius: 12px; background: #fff; color: var(--text); outline: none;
+    }
+    select:focus, input:focus, textarea:focus { border-color: var(--primary); }
+    .seg-group { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .seg-btn {
+      padding: 12px; border: 1.5px solid var(--border); border-radius: 12px;
+      background: #fff; font-size: 16px; font-weight: 700; color: var(--muted); cursor: pointer;
+    }
+    .seg-btn.active { border-color: var(--primary); background: #eff6ff; color: var(--primary); }
+    .btn {
+      width: 100%; padding: 15px; border: none; border-radius: 14px;
+      font-size: 17px; font-weight: 800; color: #fff; cursor: pointer; margin-top: 14px;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); }
+    .btn-green { background: var(--green); }
+    .btn-red { background: var(--red); }
+    .btn-outline { background: #fff; color: var(--text); border: 1.5px solid var(--border); }
+    .gps-box {
+      margin-top: 12px; padding: 12px; border-radius: 12px; font-size: 14px;
+      background: #f8fafc; border: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center;
+    }
+    .gps-ok { background: #f0fdf4; border-color: #bbf7d0; color: #166534; }
+    .gps-err { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
+    .check-row {
+      display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+      border: 1px solid var(--border); border-radius: 12px; margin-top: 10px; font-size: 15px;
+    }
+    .check-row input { width: 20px; height: 20px; accent-color: var(--primary); }
+    .badge {
+      display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 700;
+    }
+    .b-pending { background: #fef3c7; color: #92400e; }
+    .b-approved { background: #dcfce7; color: #166534; }
+    .b-rejected { background: #fee2e2; color: #991b1b; }
+    .b-working { background: #dbeafe; color: #1e40af; }
+    .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
+    .stat-box {
+      background: #f8fafc; border-radius: 12px; padding: 10px 6px; text-align: center;
+      border: 1px solid var(--border);
+    }
+    .stat-val { font-size: 19px; font-weight: 800; color: var(--navy); }
+    .stat-lbl { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .list-item {
+      border-bottom: 1px solid var(--border); padding: 12px 0;
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    }
+    .list-item:last-child { border-bottom: none; }
+    .quick-dates { display: flex; gap: 8px; margin-top: 6px; }
+    .quick-dates button {
+      flex: 1; padding: 7px; font-size: 13px; border-radius: 8px;
+      border: 1px solid var(--border); background: #f8fafc; cursor: pointer; font-weight: 600;
+    }
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; height: 68px;
+      background: #fff; border-top: 1px solid var(--border);
+      display: grid; grid-template-columns: repeat(3, 1fr); z-index: 30;
+    }
+    .nav-item {
+      border: none; background: none; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 3px;
+      color: var(--muted); font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .nav-item .ico { font-size: 21px; line-height: 1; }
+    .nav-item.active { color: var(--primary); }
+    .page { display: none; }
+    .page.active { display: block; }
+    .center-box { text-align: center; padding: 48px 20px; color: var(--muted); }
+    .toast {
+      position: fixed; top: 70px; left: 50%; transform: translateX(-50%);
+      background: var(--navy); color: #fff; padding: 10px 18px; border-radius: 999px;
+      font-size: 14px; font-weight: 600; z-index: 100; display: none; max-width: 90%; text-align: center;
+    }
+    .toast.err { background: var(--red); }
+    .alert-info {
+      background: #eff6ff; border: 1px solid #bfdbfe; color: #1e3a8a;
+      padding: 12px; border-radius: 12px; font-size: 14px; line-height: 1.5; margin-bottom: 12px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="topbar">
+  <h1>優佳人力 · 員工服務</h1>
+  <span class="user-pill" id="user-pill">載入中…</span>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="wrap">
+  <!-- 載入中 -->
+  <div id="view-loading" class="card center-box">
+    <div style="font-size:32px;margin-bottom:10px;">⏳</div>
+    <div>正在透過 LINE 驗證身分…</div>
+  </div>
+
+  <!-- 首次使用：綁定姓名或前往建檔 -->
+  <div id="view-register" style="display:none;">
+    <div class="card">
+      <h2 style="margin:0 0 8px;font-size:19px;">👋 歡迎使用優佳人力</h2>
+      <p style="margin:0 0 14px;color:var(--muted);font-size:14px;">系統尚未找到您的 LINE 綁定紀錄，請選擇以下方式完成啟用：</p>
+
+      <label class="field-label">方式一：我已經是優佳員工（輸入姓名綁定）</label>
+      <input type="text" id="bind-name" placeholder="請輸入您的真實姓名">
+      <button class="btn btn-primary" onclick="doBind()">確認綁定我的 LINE</button>
+
+      <div style="text-align:center;color:var(--muted);margin:18px 0 8px;font-size:13px;">— 或是 —</div>
+      <a id="resume-link" href="./resume.html" style="text-decoration:none;">
+        <button class="btn btn-outline" type="button">📝 我是新員工，前往填寫履歷建檔</button>
+      </a>
+    </div>
+  </div>
+
+  <!-- 主內容（已綁定） -->
+  <div id="view-main" style="display:none;">
+
+    <!-- 分頁 1：上下班打卡 -->
+    <div id="pg-punch" class="page">
+      <div class="card">
+        <div class="clock-box">
+          <div class="clock-time" id="clock-time">--:--:--</div>
+          <div class="clock-date" id="clock-date">----/--/--</div>
+        </div>
+
+        <!-- 尚未上班 -->
+        <div id="punch-in-area" style="display:none;">
+          <div id="today-shift-tip" class="alert-info" style="display:none;"></div>
+          <div id="no-client-tip" class="alert-info" style="display:none;background:#fef3c7;border-color:#fde68a;color:#92400e;"></div>
+
+          <div id="punch-in-form">
+            <label class="field-label">打卡廠區</label>
+            <select id="punch-client" onchange="refreshGpsStatus()"></select>
+
+            <label class="field-label">今日班別</label>
+            <div class="seg-group">
+              <button type="button" class="seg-btn active" id="p-shift-day" onclick="setPunchShift('日班')">☀️ 日班</button>
+              <button type="button" class="seg-btn" id="p-shift-night" onclick="setPunchShift('夜班')">🌙 夜班</button>
+            </div>
+
+            <div class="gps-box" id="gps-box-in">
+              <span id="gps-text-in">📍 正在取得 GPS 定位…</span>
+              <button type="button" onclick="getGps()" style="border:none;background:none;color:var(--primary);font-weight:700;cursor:pointer;">重新定位</button>
+            </div>
+
+            <button class="btn btn-green" id="btn-punch-in" onclick="submitPunch('上班')">📍 打上班卡</button>
+          </div>
+        </div>
+
+        <!-- 已打上班卡 → 顯示下班打卡 -->
+        <div id="punch-out-area" style="display:none;">
+          <div class="alert-info" id="active-punch-info"></div>
+
+          <label class="check-row" id="lunch-row">
+            <input type="checkbox" id="out-lunch">
+            <span>今日有訂公司午餐（日班扣 70 元）</span>
+          </label>
+          <label class="check-row">
+            <input type="checkbox" id="out-rest">
+            <span>加班時段有休息 30 分鐘</span>
+          </label>
+
+          <div class="gps-box" id="gps-box-out">
+            <span id="gps-text-out">📍 正在取得 GPS 定位…</span>
+            <button type="button" onclick="getGps()" style="border:none;background:none;color:var(--primary);font-weight:700;cursor:pointer;">重新定位</button>
+          </div>
+
+          <button class="btn btn-red" id="btn-punch-out" onclick="submitPunch('下班')">🏁 打下班卡並計算今日薪資</button>
+        </div>
+      </div>
+
+      <div class="card" id="punch-result-card" style="display:none;background:#f0fdf4;border:1.5px solid #86efac;"></div>
+    </div>
+
+    <!-- 分頁 2：我要報班 -->
+    <div id="pg-shift" class="page">
+      <div class="card">
+        <h2 style="margin:0 0 4px;font-size:18px;">📅 線上報班申請</h2>
+        <p style="margin:0 0 12px;font-size:13px;color:var(--muted);">只顯示管理師已指派給您的廠區，送出後待審核通過會發 LINE 通知。</p>
+
+        <div id="shift-no-client" class="alert-info" style="display:none;background:#fef3c7;border-color:#fde68a;color:#92400e;"></div>
+
+        <div id="shift-form">
+          <label class="field-label">報班廠區</label>
+          <select id="shift-client"></select>
+
+          <label class="field-label">上班日期</label>
+          <input type="date" id="shift-date">
+          <div class="quick-dates">
+            <button type="button" onclick="setQuickDate(1)">明天</button>
+            <button type="button" onclick="setQuickDate(2)">後天</button>
+            <button type="button" onclick="setQuickDate(3)">大後天</button>
+          </div>
+
+          <label class="field-label">班別</label>
+          <div class="seg-group">
+            <button type="button" class="seg-btn active" id="s-shift-day" onclick="setApplyShift('日班')">☀️ 日班</button>
+            <button type="button" class="seg-btn" id="s-shift-night" onclick="setApplyShift('夜班')">🌙 夜班</button>
+          </div>
+
+          <label class="check-row" id="shift-lunch-row">
+            <input type="checkbox" id="shift-lunch">
+            <span>預約公司午餐（日班）</span>
+          </label>
+
+          <label class="field-label">備註（選填）</label>
+          <input type="text" id="shift-note" placeholder="例：可配合加班、交通備註等">
+
+          <button class="btn btn-primary" id="btn-apply-shift" onclick="submitShift()">✅ 送出報班申請</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 分頁 3：我的班表與薪資 -->
+    <div id="pg-my" class="page">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <h2 style="margin:0;font-size:17px;">💰 我的出勤與薪資</h2>
+          <input type="month" id="my-month" style="width:auto;padding:6px 10px;font-size:14px;" onchange="loadMyRecords()">
+        </div>
+        <div class="stat-grid">
+          <div class="stat-box"><div class="stat-val" id="st-days">0</div><div class="stat-lbl">出勤天數</div></div>
+          <div class="stat-box"><div class="stat-val" id="st-hours">0</div><div class="stat-lbl">總工時(時)</div></div>
+          <div class="stat-box"><div class="stat-val" id="st-salary" style="color:var(--green);">$0</div><div class="stat-lbl">本月實領</div></div>
+        </div>
+        <div id="my-attend-list"></div>
+      </div>
+
+      <div class="card">
+        <h2 style="margin:0 0 8px;font-size:17px;">📋 近期報班審核進度</h2>
+        <div id="my-shift-list"></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- 底部 3 格導覽 -->
+<nav class="bottom-nav" id="bottom-nav" style="display:none;">
+  <button class="nav-item active" id="nav-punch" onclick="switchTab('punch')"><span class="ico">📍</span><span>打卡</span></button>
+  <button class="nav-item" id="nav-shift" onclick="switchTab('shift')"><span class="ico">📅</span><span>報班</span></button>
+  <button class="nav-item" id="nav-my" onclick="switchTab('my')"><span class="ico">🔍</span><span>班表薪資</span></button>
+</nav>
+
+<script>
+let STATE = {
+  userId: '',
+  employee: null,
+  assignedClients: [],
+  activePunch: null,
+  todayShift: null,
+  contactUrl: '',
+  punchShift: '日班',
+  applyShift: '日班',
+  gps: null // { lat, lng }
+};
+
+function showToast(msg, isErr) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'toast' + (isErr ? ' err' : '');
+  el.style.display = 'block';
+  clearTimeout(window._tTimer);
+  window._tTimer = setTimeout(() => { el.style.display = 'none'; }, 3200);
+}
+
+// 即時時鐘
+function updateClock() {
+  const now = new Date();
+  document.getElementById('clock-time').textContent =
+    String(now.getHours()).padStart(2,'0') + ':' +
+    String(now.getMinutes()).padStart(2,'0') + ':' +
+    String(now.getSeconds()).padStart(2,'0');
+  const days = ['日','一','二','三','四','五','六'];
+  document.getElementById('clock-date').textContent =
+    now.getFullYear() + '/' + String(now.getMonth()+1).padStart(2,'0') + '/' +
+    String(now.getDate()).padStart(2,'0') + '（週' + days[now.getDay()] + '）';
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// 啟動初始化
+(async function boot() {
+  const urlParams = new URLSearchParams(location.search);
+  const debugUid = urlParams.get('uid');
+  const initTab = urlParams.get('tab') || 'punch';
+
+  try {
+    if (debugUid) {
+      STATE.userId = debugUid;
+    } else {
+      await liff.init({ liffId: window.YOUJIA_CONFIG.LIFF_ID });
+      if (!liff.isLoggedIn()) {
+        liff.login();
+        return;
+      }
+      const profile = await liff.getProfile();
+      STATE.userId = profile.userId;
+    }
+  } catch (err) {
+    document.getElementById('view-loading').innerHTML =
+      '<div style="color:var(--red);font-weight:700;">⚠️ 請從優佳 LINE 官方帳號選單開啟此頁面</div>' +
+      '<div style="font-size:12px;margin-top:8px;">' + (err.message || '') + '</div>';
+    return;
+  }
+
+  await loadInitData(initTab);
+})();
+
+async function loadInitData(targetTab) {
+  try {
+    const res = await window.apiGet({ action: 'staff_init', userId: STATE.userId });
+    document.getElementById('view-loading').style.display = 'none';
+
+    if (!res.success) {
+      showToast(res.error || '讀取失敗', true);
+      return;
+    }
+    if (!res.registered) {
+      document.getElementById('user-pill').textContent = '尚未綁定';
+      document.getElementById('resume-link').href = res.resumeUrl || './resume.html';
+      document.getElementById('view-register').style.display = 'block';
+      return;
+    }
+
+    STATE.employee = res.employee;
+    STATE.assignedClients = res.assignedClients || [];
+    STATE.activePunch = res.activePunch;
+    STATE.todayShift = res.todayShift;
+    STATE.contactUrl = res.contactUrl || '';
+
+    document.getElementById('user-pill').textContent = res.employee.name + (res.employee.empid ? ' · ' + res.employee.empid : '');
+    document.getElementById('view-register').style.display = 'none';
+    document.getElementById('view-main').style.display = 'block';
+    document.getElementById('bottom-nav').style.display = 'grid';
+
+    // 設定預設月份與報班日期（明天）
+    const now = new Date();
+    document.getElementById('my-month').value = now.getFullYear() + '-' + String(now.getMonth()+1).padStart(2,'0');
+    setQuickDate(1);
+
+    renderClientsSelect();
+    renderPunchView();
+    switchTab(targetTab || 'punch');
+    getGps();
+  } catch (err) {
+    showToast('連線失敗，請檢查網路', true);
+  }
+}
+
+async function doBind() {
+  const name = document.getElementById('bind-name').value.trim();
+  if (!name) return showToast('請輸入真實姓名', true);
+  const res = await window.apiPost({ action: 'staff_bind', userId: STATE.userId, name });
+  if (res.success) {
+    showToast('✅ 綁定成功！');
+    await loadInitData('punch');
+  } else {
+    showToast(res.error || '綁定失敗', true);
+  }
+}
+
+function switchTab(tab) {
+  ['punch', 'shift', 'my'].forEach(t => {
+    document.getElementById('pg-' + t).classList.toggle('active', t === tab);
+    document.getElementById('nav-' + t).classList.toggle('active', t === tab);
+  });
+  if (tab === 'my') loadMyRecords();
+}
+
+function renderClientsSelect() {
+  const pSel = document.getElementById('punch-client');
+  const sSel = document.getElementById('shift-client');
+  pSel.innerHTML = '';
+  sSel.innerHTML = '';
+
+  const contactHtml = STATE.contactUrl
+    ? '<br><a href="' + STATE.contactUrl + '" target="_blank" style="color:var(--primary);font-weight:700;">👉 點我聯繫管理師</a>'
+    : '';
+
+  if (!STATE.assignedClients.length) {
+    const msg = '管理師尚未為您指派可報班廠區，請先聯繫管理師協助開通。' + contactHtml;
+    document.getElementById('no-client-tip').innerHTML = msg;
+    document.getElementById('no-client-tip').style.display = 'block';
+    document.getElementById('punch-in-form').style.display = 'none';
+    document.getElementById('shift-no-client').innerHTML = msg;
+    document.getElementById('shift-no-client').style.display = 'block';
+    document.getElementById('shift-form').style.display = 'none';
+    return;
+  }
+
+  document.getElementById('no-client-tip').style.display = 'none';
+  document.getElementById('punch-in-form').style.display = 'block';
+  document.getElementById('shift-no-client').style.display = 'none';
+  document.getElementById('shift-form').style.display = 'block';
+
+  STATE.assignedClients.forEach(c => {
+    const o1 = document.createElement('option'); o1.value = c.name; o1.textContent = c.name;
+    const o2 = document.createElement('option'); o2.value = c.name; o2.textContent = c.name;
+    pSel.appendChild(o1);
+    sSel.appendChild(o2);
+  });
+
+  if (STATE.todayShift) {
+    pSel.value = STATE.todayShift.client;
+    setPunchShift(STATE.todayShift.shift);
+  }
+}
+
+function renderPunchView() {
+  const inArea = document.getElementById('punch-in-area');
+  const outArea = document.getElementById('punch-out-area');
+
+  if (STATE.activePunch) {
+    inArea.style.display = 'none';
+    outArea.style.display = 'block';
+    const ap = STATE.activePunch;
+    document.getElementById('active-punch-info').innerHTML =
+      '<strong>✅ 目前打卡中</strong><br>' +
+      '廠區：' + ap.client + '（' + ap.shift + '）<br>' +
+      '上班時間：' + ap.clockInTime + '（已過約 ' + ap.hoursElapsed + ' 小時）';
+    document.getElementById('lunch-row').style.display = ap.shift === '日班' ? 'flex' : 'none';
+  } else {
+    inArea.style.display = 'block';
+    outArea.style.display = 'none';
+    const tip = document.getElementById('today-shift-tip');
+    if (STATE.todayShift) {
+      tip.innerHTML = '📅 今日已核准班次：<strong>' + STATE.todayShift.client + ' · ' + STATE.todayShift.shift + '</strong>（已自動為您選好）';
+      tip.style.display = 'block';
+    } else {
+      tip.style.display = 'none';
+    }
+  }
+}
+
+function setPunchShift(s) {
+  STATE.punchShift = s;
+  document.getElementById('p-shift-day').classList.toggle('active', s === '日班');
+  document.getElementById('p-shift-night').classList.toggle('active', s === '夜班');
+}
+
+function setApplyShift(s) {
+  STATE.applyShift = s;
+  document.getElementById('s-shift-day').classList.toggle('active', s === '日班');
+  document.getElementById('s-shift-night').classList.toggle('active', s === '夜班');
+  document.getElementById('shift-lunch-row').style.display = s === '日班' ? 'flex' : 'none';
+}
+
+function setQuickDate(addDays) {
+  const d = new Date();
+  d.setDate(d.getDate() + addDays);
+  document.getElementById('shift-date').value =
+    d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+}
+
+// GPS 定位與距離計算
+function calcDistance(lat1, lon1, lat2, lon2) {
+  const R = 6371000;
+  const dLat = (lat2 - lat1) * Math.PI / 180;
+  const dLon = (lon2 - lon1) * Math.PI / 180;
+  const a = Math.sin(dLat/2)**2 + Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLon/2)**2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+function getGps() {
+  if (!navigator.geolocation) {
+    updateGpsUi('此裝置不支援 GPS 定位', false);
+    return;
+  }
+  updateGpsUi('📍 定位中…', null);
+  navigator.geolocation.getCurrentPosition(
+    pos => {
+      STATE.gps = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+      refreshGpsStatus();
+    },
+    () => updateGpsUi('⚠️ 無法取得定位，請開啟手機 GPS 權限', false),
+    { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+  );
+}
+
+function getCurrentTargetClient() {
+  const name = STATE.activePunch ? STATE.activePunch.client : document.getElementById('punch-client').value;
+  return STATE.assignedClients.find(c => c.name === name) || null;
+}
+
+function refreshGpsStatus() {
+  const c = getCurrentTargetClient();
+  if (!STATE.gps) return;
+  if (!c || !c.lat || !c.lng) {
+    updateGpsUi('📍 已定位（此廠區未限制座標範圍）', true);
+    return;
+  }
+  const dist = Math.round(calcDistance(STATE.gps.lat, STATE.gps.lng, c.lat, c.lng));
+  const ok = dist <= (c.radius || 100);
+  updateGpsUi(ok ? ('✅ 已在廠區範圍內（距離 ' + dist + ' 公尺）') : ('❌ 超出範圍（距離 ' + dist + ' 公尺，需在 ' + c.radius + ' 公尺內）'), ok);
+}
+
+function updateGpsUi(text, isOk) {
+  ['in', 'out'].forEach(k => {
+    const box = document.getElementById('gps-box-' + k);
+    const txt = document.getElementById('gps-text-' + k);
+    txt.textContent = text;
+    box.className = 'gps-box' + (isOk === true ? ' gps-ok' : isOk === false ? ' gps-err' : '');
+  });
+}
+
+async function submitPunch(type) {
+  const c = getCurrentTargetClient();
+  if (!c) return showToast('請先選擇廠區', true);
+
+  let dist = 0;
+  if (c.lat && c.lng) {
+    if (!STATE.gps) return showToast('尚未取得 GPS 定位，請先點「重新定位」', true);
+    dist = Math.round(calcDistance(STATE.gps.lat, STATE.gps.lng, c.lat, c.lng));
+    if (dist > (c.radius || 100)) {
+      return showToast('不在廠區範圍內（距離 ' + dist + ' 公尺）', true);
+    }
+  }
+
+  const btn = document.getElementById(type === '上班' ? 'btn-punch-in' : 'btn-punch-out');
+  btn.disabled = true;
+  btn.textContent = '送出中…';
+
+  try {
+    const res = await window.apiPost({
+      action: 'staff_punch',
+      userId: STATE.userId,
+      type,
+      client: c.name,
+      shift: STATE.activePunch ? STATE.activePunch.shift : STATE.punchShift,
+      distance: dist,
+      hasLunch: document.getElementById('out-lunch').checked,
+      hasRest: document.getElementById('out-rest').checked
+    });
+
+    if (!res.success) {
+      showToast(res.error || '打卡失敗', true);
+    } else {
+      const card = document.getElementById('punch-result-card');
+      if (type === '上班') {
+        card.innerHTML = '<strong>✅ 上班打卡成功！</strong><br>廠區：' + res.client + '（' + res.shift + '）<br>時間：' + res.time;
+      } else {
+        card.innerHTML = '<strong>🏁 下班打卡完成！</strong><br>下班時間：' + res.time +
+          '<br>正常工時：' + res.hours + ' 小時 ／ 加班：' + res.overtime + ' 小時' +
+          '<br><strong>今日實領薪資：$' + Number(res.salary).toLocaleString() + '</strong>';
+      }
+      card.style.display = 'block';
+      showToast(type + '打卡成功！');
+      await loadInitData('punch');
+    }
+  } catch (err) {
+    showToast('網路異常，請稍後再試', true);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = type === '上班' ? '📍 打上班卡' : '🏁 打下班卡並計算今日薪資';
+  }
+}
+
+async function submitShift() {
+  const client = document.getElementById('shift-client').value;
+  const date = document.getElementById('shift-date').value;
+  const note = document.getElementById('shift-note').value.trim();
+  const lunch = STATE.applyShift === '日班' && document.getElementById('shift-lunch').checked;
+
+  if (!client || !date) return showToast('請選擇廠區與日期', true);
+
+  const btn = document.getElementById('btn-apply-shift');
+  btn.disabled = true;
+  btn.textContent = '送出中…';
+
+  try {
+    const res = await window.apiPost({
+      action: 'staff_apply_shift',
+      userId: STATE.userId,
+      client, date,
+      shift: STATE.applyShift,
+      lunch, note
+    });
+    if (res.success) {
+      showToast('✅ 報班申請已送出！');
+      document.getElementById('shift-note').value = '';
+      switchTab('my');
+    } else {
+      showToast(res.error || '報班失敗', true);
+    }
+  } catch (err) {
+    showToast('網路異常，請稍後再試', true);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '✅ 送出報班申請';
+  }
+}
+
+async function loadMyRecords() {
+  const month = document.getElementById('my-month').value;
+  const res = await window.apiGet({ action: 'staff_my_records', userId: STATE.userId, month });
+  if (!res.success) return;
+
+  document.getElementById('st-days').textContent = res.summary.days;
+  document.getElementById('st-hours').textContent = (res.summary.normalHours + res.summary.overtimeHours).toFixed(1);
+  document.getElementById('st-salary').textContent = '$' + Number(res.summary.totalSalary).toLocaleString();
+
+  const aList = document.getElementById('my-attend-list');
+  if (!res.attendance.length) {
+    aList.innerHTML = '<div style="text-align:center;color:var(--muted);padding:16px 0;font-size:14px;">本月尚無出勤紀錄</div>';
+  } else {
+    aList.innerHTML = res.attendance.map(a => `
+      <div class="list-item">
+        <div>
+          <div style="font-weight:700;">${a.date} · ${a.client}</div>
+          <div style="font-size:12px;color:var(--muted);margin-top:2px;">${a.note || a.shift}</div>
+        </div>
+        <div style="text-align:right;">
+          ${a.status === '打卡中'
+            ? '<span class="badge b-working">打卡中</span>'
+            : '<div style="font-weight:800;color:var(--green);">$' + Number(a.salary).toLocaleString() + '</div><div style="font-size:11px;color:var(--muted);">正' + a.normalHours + 'h / 加' + a.overtimeHours + 'h</div>'}
+        </div>
+      </div>
+    `).join('');
+  }
+
+  const sList = document.getElementById('my-shift-list');
+  if (!res.shifts.length) {
+    sList.innerHTML = '<div style="text-align:center;color:var(--muted);padding:16px 0;font-size:14px;">尚無報班申請紀錄</div>';
+  } else {
+    const labelMap = { pending: ['待審核', 'b-pending'], approved: ['已通過', 'b-approved'], rejected: ['未通過', 'b-rejected'] };
+    sList.innerHTML = res.shifts.map(s => {
+      const [txt, cls] = labelMap[s.status] || ['待審核', 'b-pending'];
+      return `
+        <div class="list-item">
+          <div>
+            <div style="font-weight:700;">${s.date} · ${s.client}（${s.shift}）</div>
+            <div style="font-size:12px;color:var(--muted);">${s.lunch ? '🍱 訂午餐 ' : ''}${s.note || ''}</div>
+          </div>
+          <div style="text-align:right;">
+            <span class="badge ${cls}">${txt}</span>
+            ${s.status === 'pending' ? '<div><button onclick="cancelShift(\'' + s.id + '\')" style="margin-top:4px;font-size:11px;color:var(--red);background:none;border:none;cursor:pointer;">取消</button></div>' : ''}
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+}
+
+async function cancelShift(id) {
+  if (!confirm('確定要取消這筆報班申請？')) return;
+  const res = await window.apiPost({ action: 'staff_cancel_shift', userId: STATE.userId, id });
+  if (res.success) {
+    showToast('已取消報班申請');
+    loadMyRecords();
+  } else {
+    showToast(res.error || '取消失敗', true);
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,891 @@
+<!-- VERSION: v20261203-1 -->
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0f172a">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <title>優佳人力 · 主管管理後台 v2</title>
+  <script src="./config.js"></script>
+  <style>
+    :root {
+      --bg: #f1f5f9; --card: #ffffff; --navy: #0f172a; --primary: #2563eb;
+      --green: #16a34a; --red: #dc2626; --amber: #d97706; --text: #1e293b;
+      --muted: #64748b; --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", sans-serif; background: var(--bg); color: var(--text); padding-bottom: 80px; }
+    .topbar {
+      background: var(--navy); color: #fff; padding: 12px 18px;
+      display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 30;
+    }
+    .topbar h1 { margin: 0; font-size: 16px; display: flex; align-items: center; gap: 8px; }
+    .topbar button { background: rgba(255,255,255,0.14); border: none; color: #fff; padding: 6px 12px; border-radius: 8px; cursor: pointer; font-size: 13px; }
+    .wrap { max-width: 1080px; margin: 0 auto; padding: 16px; }
+    .card { background: var(--card); border-radius: 14px; padding: 18px; box-shadow: 0 2px 8px rgba(15,23,42,0.06); margin-bottom: 16px; }
+    .card h2 { margin: 0 0 12px; font-size: 17px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 16px; }
+    .stat { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; text-align: center; }
+    .stat .v { font-size: 26px; font-weight: 800; color: var(--navy); }
+    .stat .l { font-size: 12px; color: var(--muted); margin-top: 3px; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+    input, select, textarea {
+      padding: 9px 11px; border: 1.5px solid var(--border); border-radius: 10px; font-size: 14px; background: #fff; color: var(--text);
+    }
+    .btn {
+      padding: 9px 15px; border: none; border-radius: 10px; font-size: 14px; font-weight: 700;
+      cursor: pointer; color: #fff; background: var(--primary); display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn-sm { padding: 5px 10px; font-size: 12px; border-radius: 8px; }
+    .btn-green { background: var(--green); }
+    .btn-red { background: var(--red); }
+    .btn-amber { background: var(--amber); }
+    .btn-outline { background: #fff; color: var(--text); border: 1.5px solid var(--border); }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 600px; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); }
+    th { background: #f8fafc; color: var(--muted); font-weight: 700; white-space: nowrap; }
+    .badge { display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+    .b-pending { background: #fef3c7; color: #92400e; }
+    .b-approved { background: #dcfce7; color: #166534; }
+    .b-rejected { background: #fee2e2; color: #991b1b; }
+    .b-working { background: #dbeafe; color: #1e40af; }
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; height: 64px; background: #fff;
+      border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(4, 1fr); z-index: 30;
+    }
+    .nav-btn {
+      border: none; background: none; display: flex; flex-direction: column; align-items: center;
+      justify-content: center; gap: 2px; font-size: 12px; font-weight: 700; color: var(--muted); cursor: pointer;
+    }
+    .nav-btn .ico { font-size: 20px; }
+    .nav-btn.active { color: var(--primary); }
+    .page { display: none; }
+    .page.active { display: block; }
+    .sub-tabs { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+    .sub-tab { padding: 8px 14px; border-radius: 999px; border: 1.5px solid var(--border); background: #fff; font-weight: 700; font-size: 13px; cursor: pointer; }
+    .sub-tab.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+    .form-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 700; color: var(--muted); }
+    .toast {
+      position: fixed; top: 64px; left: 50%; transform: translateX(-50%); background: var(--navy);
+      color: #fff; padding: 10px 18px; border-radius: 999px; font-size: 14px; font-weight: 600; z-index: 100; display: none;
+    }
+    .toast.err { background: var(--red); }
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(15,23,42,0.55); display: none;
+      align-items: center; justify-content: center; z-index: 90; padding: 16px;
+    }
+    .modal-box { background: #fff; border-radius: 16px; max-width: 620px; width: 100%; max-height: 90vh; overflow-y: auto; padding: 20px; }
+    .chip-group { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+    .chip-label {
+      display: inline-flex; align-items: center; gap: 5px; padding: 6px 10px;
+      border: 1.5px solid var(--border); border-radius: 10px; font-size: 13px; cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+<div class="topbar">
+  <h1>🏢 優佳人力 · 主管後台 <span style="font-size:11px;opacity:0.7;">v2</span></h1>
+  <div id="top-actions" style="display:none;display:flex;gap:8px;">
+    <button onclick="openChangePin()">🔑 改密碼</button>
+    <button onclick="logout()">登出</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- 登入畫面 -->
+<div id="login-view" class="wrap" style="max-width:400px;margin-top:60px;">
+  <div class="card">
+    <h2 style="justify-content:center;font-size:20px;">🔐 主管後台登入</h2>
+    <p style="text-align:center;color:var(--muted);font-size:13px;margin:0 0 16px;">密碼由後端 Apps Script 安全驗證</p>
+    <input type="password" id="login-pin" placeholder="請輸入管理密碼" style="width:100%;padding:12px;font-size:16px;" onkeydown="if(event.key==='Enter')doLogin()">
+    <button class="btn" style="width:100%;justify-content:center;padding:13px;margin-top:12px;" onclick="doLogin()">登入後台</button>
+  </div>
+</div>
+
+<!-- 主畫面 -->
+<div id="main-view" class="wrap" style="display:none;">
+
+  <!-- 1. 今日看板 -->
+  <div id="pg-dash" class="page active">
+    <div class="row">
+      <input type="date" id="dash-date" onchange="loadDashboard()">
+      <button class="btn btn-outline" onclick="loadDashboard()">🔄 重新整理</button>
+      <button class="btn btn-amber" id="btn-pending-jump" style="display:none;" onclick="switchPage('shifts')">🔔 有 <span id="dash-pending">0</span> 筆待審報班</button>
+    </div>
+
+    <div class="stat-grid">
+      <div class="stat"><div class="v" id="d-expected">0</div><div class="l">已核准應到</div></div>
+      <div class="stat"><div class="v" id="d-working" style="color:var(--primary);">0</div><div class="l">目前打卡中</div></div>
+      <div class="stat"><div class="v" id="d-done" style="color:var(--green);">0</div><div class="l">已下班結算</div></div>
+      <div class="stat"><div class="v" id="d-missing" style="color:var(--red);">0</div><div class="l">尚未打卡</div></div>
+    </div>
+
+    <div class="card" id="stale-card" style="display:none;border:1.5px solid #fca5a5;background:#fef2f2;">
+      <h2 style="color:var(--red);">⚠️ 超過 18 小時未打下班卡（請補登或刪除）</h2>
+      <div id="stale-list"></div>
+    </div>
+
+    <div class="card">
+      <h2>📋 當日出勤明細</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>廠區</th><th>姓名</th><th>班別</th><th>狀態</th><th>工時(正/加)</th><th>薪資</th><th>備註</th><th>操作</th></tr></thead>
+          <tbody id="dash-attend-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>⏳ 已核准但尚未打卡</h2>
+      <div id="dash-missing-list" style="font-size:14px;color:var(--muted);"></div>
+    </div>
+  </div>
+
+  <!-- 2. 報班審核 -->
+  <div id="pg-shifts" class="page">
+    <div class="card">
+      <h2>
+        <span>✅ 報班審核</span>
+        <div style="display:flex;gap:8px;">
+          <button class="btn btn-sm btn-green" onclick="batchReview('approved')">✔ 批次核准勾選</button>
+          <button class="btn btn-sm btn-outline" onclick="toggleManualShift()">＋ 手動補報班</button>
+        </div>
+      </h2>
+
+      <!-- 手動補報班 -->
+      <div id="manual-shift-box" style="display:none;background:#f8fafc;padding:14px;border-radius:12px;margin-bottom:14px;border:1px solid var(--border);">
+        <div class="form-grid">
+          <label>員工姓名<input type="text" id="ms-name" list="emp-datalist" placeholder="輸入或選擇姓名"></label>
+          <label>廠區<select id="ms-client"></select></label>
+          <label>日期<input type="date" id="ms-date"></label>
+          <label>班別<select id="ms-shift"><option>日班</option><option>夜班</option></select></label>
+          <label>備註<input type="text" id="ms-note" placeholder="選填"></label>
+        </div>
+        <div class="row" style="margin-top:10px;margin-bottom:0;">
+          <label style="font-size:13px;"><input type="checkbox" id="ms-lunch"> 訂午餐</label>
+          <label style="font-size:13px;"><input type="checkbox" id="ms-notify" checked> 同步發 LINE 通知</label>
+          <button class="btn btn-sm" onclick="submitManualShift()">確認新增並核准</button>
+        </div>
+      </div>
+
+      <div class="row">
+        <select id="sh-status" onchange="loadShifts()">
+          <option value="pending">待審核</option>
+          <option value="approved">已通過</option>
+          <option value="rejected">已退回</option>
+          <option value="">全部狀態</option>
+        </select>
+        <select id="sh-client" onchange="loadShifts()"><option value="">全部廠區</option></select>
+        <input type="date" id="sh-date" onchange="loadShifts()">
+        <button class="btn btn-sm btn-outline" onclick="document.getElementById('sh-date').value='';loadShifts()">清除日期</button>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th><input type="checkbox" id="sh-check-all" onclick="toggleAllShiftChecks(this.checked)"></th><th>日期</th><th>廠區</th><th>班別</th><th>姓名(工號)</th><th>午餐/備註</th><th>狀態</th><th>操作</th></tr></thead>
+          <tbody id="shifts-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. 薪資與匯出 -->
+  <div id="pg-salary" class="page">
+    <div class="card">
+      <h2>💰 薪資明細與報表匯出</h2>
+      <div class="row">
+        <input type="date" id="sal-start">
+        <span>～</span>
+        <input type="date" id="sal-end">
+        <select id="sal-client"><option value="">全部廠區</option></select>
+        <button class="btn" onclick="loadSalaryReport()">🔍 查詢</button>
+        <button class="btn btn-green" onclick="exportCsv('client')">📥 下載客戶核對表 (Excel)</button>
+        <button class="btn btn-amber" onclick="exportCsv('payroll')">📥 下載優佳匯款表 (Excel)</button>
+      </div>
+
+      <div class="stat-grid">
+        <div class="stat"><div class="v" id="sr-count">0</div><div class="l">出勤筆數</div></div>
+        <div class="stat"><div class="v" id="sr-normal">0</div><div class="l">正常總時數</div></div>
+        <div class="stat"><div class="v" id="sr-ot">0</div><div class="l">加班總時數</div></div>
+        <div class="stat"><div class="v" id="sr-total" style="color:var(--green);">$0</div><div class="l">實領總金額</div></div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>日期</th><th>廠區</th><th>工號</th><th>姓名</th><th>班別</th><th>正常/加班</th><th>正常薪資</th><th>加班費</th><th>餐/手續費</th><th>實領薪資</th></tr></thead>
+          <tbody id="salary-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. 廠區、員工與 AI 知識庫 -->
+  <div id="pg-manage" class="page">
+    <div class="sub-tabs">
+      <button class="sub-tab active" id="st-emp" onclick="switchSubTab('emp')">👥 員工與派工</button>
+      <button class="sub-tab" id="st-client" onclick="switchSubTab('client')">🏭 廠區設定</button>
+      <button class="sub-tab" id="st-ai" onclick="switchSubTab('ai')">🤖 AI 知識庫</button>
+    </div>
+
+    <!-- 員工列表 -->
+    <div id="sub-emp" class="card">
+      <h2>
+        <span>👥 員工名單與派工廠區</span>
+        <button class="btn btn-sm" onclick="openEmpModal(null)">＋ 新增員工</button>
+      </h2>
+      <div class="row">
+        <input type="text" id="emp-search" placeholder="搜尋姓名或工號…" oninput="renderEmployees()">
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>工號</th><th>姓名</th><th>派工廠區</th><th>LINE綁定</th><th>手續費</th><th>狀態</th><th>操作</th></tr></thead>
+          <tbody id="emp-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 廠區列表 -->
+    <div id="sub-client" class="card" style="display:none;">
+      <h2>
+        <span>🏭 客戶廠區與薪資規則</span>
+        <button class="btn btn-sm" onclick="openClientModal(null)">＋ 新增廠區</button>
+      </h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>廠區名稱</th><th>日/夜時薪</th><th>班別時間</th><th>休息</th><th>打卡範圍</th><th>操作</th></tr></thead>
+          <tbody id="client-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- AI 知識庫 -->
+    <div id="sub-ai" class="card" style="display:none;">
+      <h2>
+        <span>🤖 AI 客服知識庫（存檔立即生效）</span>
+        <button class="btn btn-sm" onclick="openKbModal(null)">＋ 新增知識條目</button>
+      </h2>
+      <div id="ai-missed-box" style="margin-bottom:14px;"></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>分類</th><th>關鍵字／問題</th><th>標準答案</th><th>狀態</th><th>操作</th></tr></thead>
+          <tbody id="kb-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<datalist id="emp-datalist"></datalist>
+
+<!-- 底部 4 格導覽 -->
+<nav class="bottom-nav" id="bottom-nav" style="display:none;">
+  <button class="nav-btn active" id="nav-dash" onclick="switchPage('dash')"><span class="ico">📊</span><span>今日看板</span></button>
+  <button class="nav-btn" id="nav-shifts" onclick="switchPage('shifts')"><span class="ico">✅</span><span>報班審核</span></button>
+  <button class="nav-btn" id="nav-salary" onclick="switchPage('salary')"><span class="ico">💰</span><span>薪資匯出</span></button>
+  <button class="nav-btn" id="nav-manage" onclick="switchPage('manage')"><span class="ico">⚙️</span><span>設定管理</span></button>
+</nav>
+
+<!-- 彈窗容器 -->
+<div class="modal-bg" id="modal-bg" onclick="if(event.target===this)closeModal()">
+  <div class="modal-box" id="modal-box"></div>
+</div>
+
+<script>
+let TOKEN = sessionStorage.getItem('yj_admin_token') || '';
+let CLIENTS = [];
+let EMPLOYEES = [];
+let LAST_SALARY_RECORDS = [];
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+
+function showToast(msg, isErr) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'toast' + (isErr ? ' err' : '');
+  el.style.display = 'block';
+  clearTimeout(window._t);
+  window._t = setTimeout(() => el.style.display = 'none', 3000);
+}
+
+function todayIso() {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+}
+
+async function adminGet(action, extra) {
+  const res = await window.apiGet({ action, token: TOKEN, ...(extra || {}) });
+  if (res.unauthorized) { logout(); showToast('登入已逾期，請重新登入', true); }
+  return res;
+}
+async function adminPost(action, extra) {
+  const res = await window.apiPost({ action, token: TOKEN, ...(extra || {}) });
+  if (res.unauthorized) { logout(); showToast('登入已逾期，請重新登入', true); }
+  return res;
+}
+
+async function doLogin() {
+  const pin = document.getElementById('login-pin').value.trim();
+  if (!pin) return showToast('請輸入密碼', true);
+  const res = await window.apiPost({ action: 'admin_login', pin });
+  if (!res.success) return showToast(res.error || '密碼錯誤', true);
+  TOKEN = res.token;
+  sessionStorage.setItem('yj_admin_token', TOKEN);
+  enterAdmin();
+}
+
+function logout() {
+  TOKEN = '';
+  sessionStorage.removeItem('yj_admin_token');
+  document.getElementById('login-view').style.display = 'block';
+  document.getElementById('main-view').style.display = 'none';
+  document.getElementById('bottom-nav').style.display = 'none';
+  document.getElementById('top-actions').style.display = 'none';
+}
+
+async function enterAdmin() {
+  document.getElementById('login-view').style.display = 'none';
+  document.getElementById('main-view').style.display = 'block';
+  document.getElementById('bottom-nav').style.display = 'grid';
+  document.getElementById('top-actions').style.display = 'flex';
+
+  const t = todayIso();
+  document.getElementById('dash-date').value = t;
+  document.getElementById('ms-date').value = t;
+  document.getElementById('sal-start').value = t.slice(0, 8) + '01';
+  document.getElementById('sal-end').value = t;
+
+  await Promise.all([loadClients(), loadEmployees(), loadDashboard()]);
+}
+
+if (TOKEN) enterAdmin();
+
+function switchPage(p) {
+  ['dash', 'shifts', 'salary', 'manage'].forEach(k => {
+    document.getElementById('pg-' + k).classList.toggle('active', k === p);
+    document.getElementById('nav-' + k).classList.toggle('active', k === p);
+  });
+  if (p === 'dash') loadDashboard();
+  if (p === 'shifts') loadShifts();
+  if (p === 'salary') loadSalaryReport();
+  if (p === 'manage') { loadEmployees(); loadClients(); loadAiKb(); }
+}
+
+function switchSubTab(s) {
+  ['emp', 'client', 'ai'].forEach(k => {
+    document.getElementById('sub-' + k).style.display = k === s ? 'block' : 'none';
+    document.getElementById('st-' + k).classList.toggle('active', k === s);
+  });
+  if (s === 'ai') loadAiKb();
+}
+
+// ---- 1. 今日看板 ----
+async function loadDashboard() {
+  const date = document.getElementById('dash-date').value || todayIso();
+  const res = await adminGet('admin_dashboard', { date });
+  if (!res.success) return;
+
+  document.getElementById('d-expected').textContent = res.stats.expected;
+  document.getElementById('d-working').textContent = res.stats.working;
+  document.getElementById('d-done').textContent = res.stats.done;
+  document.getElementById('d-missing').textContent = res.stats.notArrived;
+
+  const pBtn = document.getElementById('btn-pending-jump');
+  if (res.pendingCount > 0) {
+    document.getElementById('dash-pending').textContent = res.pendingCount;
+    pBtn.style.display = 'inline-flex';
+  } else {
+    pBtn.style.display = 'none';
+  }
+
+  // 異常超過18小時未下班
+  const sCard = document.getElementById('stale-card');
+  if (res.stalePunches && res.stalePunches.length) {
+    sCard.style.display = 'block';
+    document.getElementById('stale-list').innerHTML = res.stalePunches.map(p => `
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #fecaca;gap:8px;flex-wrap:wrap;">
+        <div><strong>${p.name}</strong>（${p.client} · ${p.date} · 已過 ${p.hoursAgo} 小時）</div>
+        <div style="display:flex;gap:6px;">
+          <button class="btn btn-sm btn-green" onclick="openForceClose(${p.rowIndex},'${p.name}','${p.shift}')">補打下班</button>
+          <button class="btn btn-sm btn-red" onclick="deletePunchRow(${p.rowIndex})">刪除</button>
+        </div>
+      </div>
+    `).join('');
+  } else {
+    sCard.style.display = 'none';
+  }
+
+  const tbody = document.getElementById('dash-attend-body');
+  if (!res.attendList.length) {
+    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:var(--muted);">當日尚無打卡紀錄</td></tr>';
+  } else {
+    tbody.innerHTML = res.attendList.map(a => `
+      <tr>
+        <td>${a.client}</td>
+        <td><strong>${a.name}</strong></td>
+        <td>${a.shift}</td>
+        <td><span class="badge ${a.status==='打卡中'?'b-working':'b-approved'}">${a.status}</span></td>
+        <td>${a.normalHours} / ${a.overtimeHours}</td>
+        <td>$${Number(a.salary).toLocaleString()}</td>
+        <td>${a.note}</td>
+        <td>${a.status==='打卡中' ? `<button class="btn btn-sm btn-outline" onclick="openForceClose(${a.rowIndex},'${a.name}','${a.shift}')">補下班</button>` : ''}</td>
+      </tr>
+    `).join('');
+  }
+
+  const mBox = document.getElementById('dash-missing-list');
+  if (!res.notArrived.length) {
+    mBox.textContent = '✅ 今日已核准人員皆已打卡（或今日無排班）';
+  } else {
+    mBox.innerHTML = res.notArrived.map(m =>
+      `<span class="badge b-pending" style="margin:3px;font-size:13px;">${m.client} · ${m.name}（${m.shift}）</span>`
+    ).join('');
+  }
+}
+
+function openForceClose(rowIndex, name, shift) {
+  openModal(`
+    <h3 style="margin-top:0;">補登下班打卡：${name}（${shift}）</h3>
+    <div class="form-grid">
+      <label>下班時間 (HH:mm)<input type="time" id="fc-time" value="${shift==='日班'?'16:30':'05:00'}"></label>
+    </div>
+    <div class="row" style="margin-top:12px;">
+      <label><input type="checkbox" id="fc-lunch"> 訂午餐（日班扣70）</label>
+      <label><input type="checkbox" id="fc-rest"> 加班休息</label>
+    </div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px;">
+      <button class="btn btn-outline" onclick="closeModal()">取消</button>
+      <button class="btn btn-green" onclick="submitForceClose(${rowIndex})">確認補登並計算薪資</button>
+    </div>
+  `);
+}
+
+async function submitForceClose(rowIndex) {
+  const res = await adminPost('admin_force_close_punch', {
+    rowIndex, mode: 'close',
+    clockOutTime: document.getElementById('fc-time').value,
+    hasLunch: document.getElementById('fc-lunch').checked,
+    hasRest: document.getElementById('fc-rest').checked
+  });
+  if (res.success) { showToast('✅ 補登完成，薪資 $' + res.salary); closeModal(); loadDashboard(); }
+  else showToast(res.error || '失敗', true);
+}
+
+async function deletePunchRow(rowIndex) {
+  if (!confirm('確定刪除此筆異常打卡紀錄？')) return;
+  const res = await adminPost('admin_force_close_punch', { rowIndex, mode: 'delete' });
+  if (res.success) { showToast('已刪除'); loadDashboard(); }
+}
+
+// ---- 2. 報班審核 ----
+async function loadShifts() {
+  const res = await adminGet('admin_shifts', {
+    status: document.getElementById('sh-status').value,
+    client: document.getElementById('sh-client').value,
+    date: document.getElementById('sh-date').value
+  });
+  if (!res.success) return;
+
+  const tbody = document.getElementById('shifts-body');
+  if (!res.shifts.length) {
+    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:var(--muted);">沒有符合條件的報班申請</td></tr>';
+    return;
+  }
+  const map = { pending: ['待審核','b-pending'], approved: ['已通過','b-approved'], rejected: ['已退回','b-rejected'] };
+  tbody.innerHTML = res.shifts.map(s => {
+    const [txt, cls] = map[s.status] || ['待審核','b-pending'];
+    return `
+      <tr>
+        <td><input type="checkbox" class="sh-chk" value="${s.id}" ${s.status==='pending'?'':'disabled'}></td>
+        <td>${s.date}</td>
+        <td>${s.client}</td>
+        <td>${s.shift}</td>
+        <td><strong>${s.name}</strong> <span style="color:var(--muted);font-size:11px;">${s.empid}</span></td>
+        <td>${s.lunch?'🍱 ':''}${s.note}</td>
+        <td><span class="badge ${cls}">${txt}</span></td>
+        <td style="white-space:nowrap;">
+          ${s.status!=='approved'?`<button class="btn btn-sm btn-green" onclick="reviewOne('${s.id}','approved')">核准</button>`:''}
+          ${s.status!=='rejected'?`<button class="btn btn-sm btn-red" onclick="reviewOne('${s.id}','rejected')">退回</button>`:''}
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function toggleAllShiftChecks(checked) {
+  document.querySelectorAll('.sh-chk:not(:disabled)').forEach(el => el.checked = checked);
+}
+
+async function reviewOne(id, status) {
+  const res = await adminPost('admin_review_shift', { id, status, notify: true });
+  if (res.success) { showToast(status==='approved'?'✅ 已核准並發送 LINE 通知':'已退回'); loadShifts(); }
+  else showToast(res.error || '操作失敗', true);
+}
+
+async function batchReview(status) {
+  const ids = Array.from(document.querySelectorAll('.sh-chk:checked')).map(el => el.value);
+  if (!ids.length) return showToast('請先勾選要核准的申請', true);
+  const res = await adminPost('admin_review_shift', { ids, status, notify: true });
+  if (res.success) { showToast('✅ 已批次核准 ' + res.updated + ' 筆並發送 LINE 通知'); loadShifts(); }
+}
+
+function toggleManualShift() {
+  const el = document.getElementById('manual-shift-box');
+  el.style.display = el.style.display === 'none' ? 'block' : 'none';
+}
+
+async function submitManualShift() {
+  const res = await adminPost('admin_add_shift', {
+    name: document.getElementById('ms-name').value.trim(),
+    client: document.getElementById('ms-client').value,
+    date: document.getElementById('ms-date').value,
+    shift: document.getElementById('ms-shift').value,
+    note: document.getElementById('ms-note').value.trim(),
+    lunch: document.getElementById('ms-lunch').checked,
+    notify: document.getElementById('ms-notify').checked
+  });
+  if (res.success) { showToast('✅ 已補報並核准'); toggleManualShift(); loadShifts(); }
+  else showToast(res.error || '新增失敗', true);
+}
+
+// ---- 3. 薪資與匯出 ----
+async function loadSalaryReport() {
+  const res = await adminGet('admin_salary_report', {
+    start: document.getElementById('sal-start').value,
+    end: document.getElementById('sal-end').value,
+    client: document.getElementById('sal-client').value
+  });
+  if (!res.success) return;
+
+  LAST_SALARY_RECORDS = res.records || [];
+  document.getElementById('sr-count').textContent = res.totals.count;
+  document.getElementById('sr-normal').textContent = res.totals.normalHours;
+  document.getElementById('sr-ot').textContent = res.totals.overtimeHours;
+  document.getElementById('sr-total').textContent = '$' + Number(res.totals.totalSalary).toLocaleString();
+
+  const tbody = document.getElementById('salary-body');
+  if (!LAST_SALARY_RECORDS.length) {
+    tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;color:var(--muted);">此區間無已下班結算紀錄</td></tr>';
+    return;
+  }
+  tbody.innerHTML = LAST_SALARY_RECORDS.map(r => `
+    <tr>
+      <td>${r.date}</td><td>${r.client}</td><td>${r.empid}</td><td><strong>${r.name}</strong></td>
+      <td>${r.shift}</td><td>${r.normalHours} / ${r.overtimeHours}</td>
+      <td>$${r.normalPay}</td><td>$${r.overtimePay}</td>
+      <td>-${r.mealFee} / -${r.transferFee}</td>
+      <td style="font-weight:800;color:var(--green);">$${Number(r.totalSalary).toLocaleString()}</td>
+    </tr>
+  `).join('');
+}
+
+function exportCsv(mode) {
+  if (!LAST_SALARY_RECORDS.length) return showToast('目前沒有可匯出的資料', true);
+  let header, rows, filename;
+  if (mode === 'client') {
+    header = ['廠區', '日期', '工號', '姓名', '班別', '正常工時', '加班工時', '備註'];
+    rows = LAST_SALARY_RECORDS.map(r => [r.client, r.date, r.empid, r.name, r.shift, r.normalHours, r.overtimeHours, r.note]);
+    filename = '優佳_客戶核對表_' + todayIso() + '.csv';
+  } else {
+    header = ['廠區', '日期', '工號', '姓名', '班別', '時薪', '正常工時', '加班工時', '正常薪資', '加班1.34', '加班1.67', '午餐扣款', '轉帳手續費', '實領總薪資'];
+    rows = LAST_SALARY_RECORDS.map(r => [r.client, r.date, r.empid, r.name, r.shift, r.baseRate, r.normalHours, r.overtimeHours, r.normalPay, r.ot134, r.ot167, r.mealFee, r.transferFee, r.totalSalary]);
+    filename = '優佳_薪資匯款表_' + todayIso() + '.csv';
+  }
+  const csv = '\uFEFF' + [header, ...rows].map(r => r.map(v => '"' + String(v ?? '').replace(/"/g, '""') + '"').join(',')).join('\r\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+}
+
+// ---- 4. 廠區、員工與 AI 知識庫 ----
+async function loadClients() {
+  const res = await adminGet('admin_list_clients');
+  if (!res.success) return;
+  CLIENTS = res.clients || [];
+
+  // 更新各篩選下拉
+  ['sh-client', 'sal-client', 'ms-client'].forEach(id => {
+    const sel = document.getElementById(id);
+    const keepFirst = id !== 'ms-client';
+    const prev = sel.value;
+    sel.innerHTML = keepFirst ? '<option value="">全部廠區</option>' : '';
+    CLIENTS.forEach(c => {
+      const o = document.createElement('option'); o.value = c.name; o.textContent = c.name;
+      sel.appendChild(o);
+    });
+    if (prev) sel.value = prev;
+  });
+
+  document.getElementById('client-body').innerHTML = CLIENTS.map((c, idx) => `
+    <tr>
+      <td><strong>${c.name}</strong></td>
+      <td>日$${c.dayRate||215} / 夜$${c.nightRate||240}</td>
+      <td>日 ${c.dayStart||'-'}~${c.dayEnd||'-'}<br>夜 ${c.nightStart||'-'}~${c.nightEnd||'-'}</td>
+      <td>${c.restHours}h</td>
+      <td>${c.radius}m</td>
+      <td style="white-space:nowrap;">
+        <button class="btn btn-sm btn-outline" onclick="openClientModal(${idx})">編輯</button>
+        <button class="btn btn-sm btn-red" onclick="deleteClient('${c.name}')">刪除</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function openClientModal(idx) {
+  const c = idx !== null ? CLIENTS[idx] : { radius: 100, restHours: 0.5, dayRate: 215, nightRate: 240 };
+  openModal(`
+    <h3 style="margin-top:0;">${idx !== null ? '編輯廠區：' + c.name : '新增廠區'}</h3>
+    <div class="form-grid">
+      <label>廠區名稱<input id="c-name" value="${c.name||''}" ${idx!==null?'readonly':''}></label>
+      <label>客戶查詢密碼<input id="c-pw" value="${c.pw||''}"></label>
+      <label>緯度 (lat)<input id="c-lat" value="${c.lat??''}"></label>
+      <label>經度 (lng)<input id="c-lng" value="${c.lng??''}"></label>
+      <label>打卡範圍(公尺)<input id="c-radius" type="number" value="${c.radius||100}"></label>
+      <label>休息時數(小時)<input id="c-rest" type="number" step="0.5" value="${c.restHours??0.5}"></label>
+      <label>日班時薪<input id="c-dr" type="number" value="${c.dayRate||''}"></label>
+      <label>夜班時薪<input id="c-nr" type="number" value="${c.nightRate||''}"></label>
+      <label>日班1.34基準<input id="c-d134" type="number" value="${c.dayOt134Base||''}"></label>
+      <label>日班1.67基準<input id="c-d167" type="number" value="${c.dayOt167Base||''}"></label>
+      <label>夜班1.34基準<input id="c-n134" type="number" value="${c.nightOt134Base||''}"></label>
+      <label>夜班1.67基準<input id="c-n167" type="number" value="${c.nightOt167Base||''}"></label>
+      <label>日班開始<input id="c-ds" value="${c.dayStart||''}" placeholder="08:00"></label>
+      <label>日班結束<input id="c-de" value="${c.dayEnd||''}" placeholder="16:30"></label>
+      <label>夜班開始<input id="c-ns" value="${c.nightStart||''}" placeholder="20:30"></label>
+      <label>夜班結束<input id="c-ne" value="${c.nightEnd||''}" placeholder="05:00"></label>
+    </div>
+    <label style="display:block;font-size:12px;font-weight:700;color:var(--muted);margin-top:10px;">注意事項（核准通知與 AI 客服都會讀取）
+      <textarea id="c-notice" rows="3" style="width:100%;margin-top:4px;">${c.notice||''}</textarea>
+    </label>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px;">
+      <button class="btn btn-outline" onclick="closeModal()">取消</button>
+      <button class="btn" onclick="saveClient()">儲存廠區設定</button>
+    </div>
+  `);
+}
+
+async function saveClient() {
+  const res = await adminPost('admin_save_client', {
+    name: document.getElementById('c-name').value.trim(),
+    pw: document.getElementById('c-pw').value.trim(),
+    lat: document.getElementById('c-lat').value.trim(),
+    lng: document.getElementById('c-lng').value.trim(),
+    radius: document.getElementById('c-radius').value,
+    restHours: document.getElementById('c-rest').value,
+    dayRate: document.getElementById('c-dr').value,
+    nightRate: document.getElementById('c-nr').value,
+    dayOt134Base: document.getElementById('c-d134').value,
+    dayOt167Base: document.getElementById('c-d167').value,
+    nightOt134Base: document.getElementById('c-n134').value,
+    nightOt167Base: document.getElementById('c-n167').value,
+    dayStart: document.getElementById('c-ds').value.trim(),
+    dayEnd: document.getElementById('c-de').value.trim(),
+    nightStart: document.getElementById('c-ns').value.trim(),
+    nightEnd: document.getElementById('c-ne').value.trim(),
+    notice: document.getElementById('c-notice').value.trim()
+  });
+  if (res.success) { showToast('✅ 廠區設定已儲存'); closeModal(); loadClients(); }
+  else showToast(res.error || '儲存失敗', true);
+}
+
+async function deleteClient(name) {
+  if (!confirm('確定要刪除廠區「' + name + '」？')) return;
+  const res = await adminPost('admin_delete_client', { name });
+  if (res.success) { showToast('已刪除'); loadClients(); }
+}
+
+async function loadEmployees() {
+  const res = await adminGet('admin_list_employees');
+  if (!res.success) return;
+  EMPLOYEES = res.employees || [];
+  document.getElementById('emp-datalist').innerHTML = EMPLOYEES.map(e => `<option value="${e.name}">`).join('');
+  renderEmployees();
+}
+
+function renderEmployees() {
+  const q = (document.getElementById('emp-search').value || '').trim().toLowerCase();
+  const list = EMPLOYEES.filter(e => !q || e.name.toLowerCase().includes(q) || e.empid.toLowerCase().includes(q));
+  document.getElementById('emp-body').innerHTML = list.map(e => `
+    <tr>
+      <td>${e.empid || '<span style="color:var(--muted);">未編</span>'}</td>
+      <td><strong>${e.name}</strong></td>
+      <td>${e.clients.length ? e.clients.join('、') : '<span style="color:var(--amber);">尚未指派</span>'}</td>
+      <td>${e.lineId ? '<span class="badge b-approved">已綁定</span>' : '<span class="badge b-pending">未綁定</span>'}</td>
+      <td>$${e.transferFee}</td>
+      <td>${e.blacklist ? '<span class="badge b-rejected">黑名單</span>' : '<span class="badge b-approved">正常</span>'}</td>
+      <td style="white-space:nowrap;">
+        <button class="btn btn-sm btn-outline" onclick="openEmpModal(${e.rowIndex})">設定</button>
+        <button class="btn btn-sm btn-outline" onclick="viewPhotos('${e.name}')">證件照</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function openEmpModal(rowIndex) {
+  const e = rowIndex ? EMPLOYEES.find(x => x.rowIndex === rowIndex) : { hourly: 215, transferFee: 15, mealFee: 70, clients: [] };
+  const clientChecks = CLIENTS.map(c => `
+    <label class="chip-label">
+      <input type="checkbox" class="emp-c-chk" value="${c.name}" ${(e.clients||[]).includes(c.name)?'checked':''}> ${c.name}
+    </label>
+  `).join('');
+
+  openModal(`
+    <h3 style="margin-top:0;">${rowIndex ? '設定員工：' + e.name : '新增員工'}</h3>
+    <div class="form-grid">
+      <label>工號<input id="e-id" value="${e.empid||''}"></label>
+      <label>姓名<input id="e-name" value="${e.name||''}"></label>
+      <label>轉帳手續費<input id="e-fee" type="number" value="${e.transferFee??15}"></label>
+      <label>LINE User ID<input id="e-line" value="${e.lineId||''}"></label>
+    </div>
+    <div style="margin-top:12px;">
+      <div style="font-size:12px;font-weight:700;color:var(--muted);">可報班／打卡廠區（勾選後員工 LINE 選單立即出現）</div>
+      <div class="chip-group">${clientChecks || '請先新增廠區'}</div>
+    </div>
+    <div class="row" style="margin-top:12px;">
+      <label style="font-size:13px;"><input type="checkbox" id="e-bl" ${e.blacklist?'checked':''}> 設為黑名單（停權）</label>
+      <input id="e-blr" placeholder="黑名單原因（選填）" value="${e.blacklistReason||''}" style="flex:1;">
+    </div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px;">
+      <button class="btn btn-outline" onclick="closeModal()">取消</button>
+      <button class="btn" onclick="saveEmp(${rowIndex||0})">儲存員工資料</button>
+    </div>
+  `);
+}
+
+async function saveEmp(rowIndex) {
+  const clients = Array.from(document.querySelectorAll('.emp-c-chk:checked')).map(x => x.value);
+  const res = await adminPost('admin_save_employee', {
+    rowIndex: rowIndex || undefined,
+    empid: document.getElementById('e-id').value.trim(),
+    name: document.getElementById('e-name').value.trim(),
+    transferFee: document.getElementById('e-fee').value,
+    lineId: document.getElementById('e-line').value.trim(),
+    clients,
+    blacklist: document.getElementById('e-bl').checked,
+    blacklistReason: document.getElementById('e-blr').value.trim()
+  });
+  if (res.success) { showToast('✅ 員工資料已儲存'); closeModal(); loadEmployees(); }
+  else showToast(res.error || '失敗', true);
+}
+
+async function viewPhotos(name) {
+  const res = await adminGet('admin_get_emp_photos', { name });
+  if (!res.success) return showToast(res.error || '讀取失敗', true);
+  if (!res.photos.length) return showToast('Drive 尚無「' + name + '」今年度的證件照', true);
+  openModal(`
+    <h3 style="margin-top:0;">📷 ${name} 的 Google Drive 證件照</h3>
+    ${res.photos.map(p => `
+      <div style="margin-bottom:10px;padding:10px;border:1px solid var(--border);border-radius:10px;display:flex;justify-content:space-between;align-items:center;">
+        <span>${p.label}</span>
+        <a class="btn btn-sm" href="https://drive.google.com/file/d/${p.id}/view" target="_blank">在 Drive 開啟</a>
+      </div>
+    `).join('')}
+    <div style="text-align:right;"><button class="btn btn-outline" onclick="closeModal()">關閉</button></div>
+  `);
+}
+
+// AI 知識庫
+async function loadAiKb() {
+  const res = await adminGet('admin_ai_kb_list');
+  if (!res.success) return;
+
+  const mBox = document.getElementById('ai-missed-box');
+  if (res.missed && res.missed.length) {
+    mBox.innerHTML = `<div style="background:#fef3c7;border:1px solid #fde68a;border-radius:12px;padding:12px;">
+      <strong>📌 最近 AI 答不出來的問題（點擊可直接補進知識庫）</strong>
+      ${res.missed.slice(0, 8).map(m => `
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;font-size:13px;gap:8px;">
+          <span>「${m.question}」<span style="color:var(--muted);font-size:11px;">(${m.time})</span></span>
+          <button class="btn btn-sm" onclick="openKbModal(null, '${m.question.replace(/'/g, '')}')">補答案</button>
+        </div>
+      `).join('')}
+    </div>`;
+  } else {
+    mBox.innerHTML = '';
+  }
+
+  window._KB = res.kb || [];
+  document.getElementById('kb-body').innerHTML = window._KB.map((k, idx) => `
+    <tr>
+      <td>${k.category}</td><td><strong>${k.keywords}</strong></td><td>${k.answer}</td>
+      <td><span class="badge ${k.enabled?'b-approved':'b-rejected'}">${k.enabled?'啟用':'停用'}</span></td>
+      <td><button class="btn btn-sm btn-outline" onclick="openKbModal(${idx})">編輯</button></td>
+    </tr>
+  `).join('');
+}
+
+function openKbModal(idx, presetQ) {
+  const k = idx !== null ? window._KB[idx] : { category: '常見問題', keywords: presetQ || '', answer: '', enabled: true };
+  openModal(`
+    <h3 style="margin-top:0;">${idx !== null ? '編輯 AI 知識條目' : '新增 AI 知識條目'}</h3>
+    <div class="form-grid">
+      <label>分類<input id="kb-cat" value="${k.category||''}"></label>
+      <label>關鍵字／問題<input id="kb-kw" value="${k.keywords||''}"></label>
+    </div>
+    <label style="display:block;font-size:12px;font-weight:700;color:var(--muted);margin-top:10px;">標準答案
+      <textarea id="kb-ans" rows="4" style="width:100%;margin-top:4px;">${k.answer||''}</textarea>
+    </label>
+    <label style="display:inline-flex;align-items:center;gap:6px;margin-top:10px;font-size:13px;">
+      <input type="checkbox" id="kb-en" ${k.enabled!==false?'checked':''}> 啟用此條目
+    </label>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px;">
+      <button class="btn btn-outline" onclick="closeModal()">取消</button>
+      <button class="btn" onclick="saveKb(${k.rowIndex||0})">儲存（立即生效）</button>
+    </div>
+  `);
+}
+
+async function saveKb(rowIndex) {
+  const res = await adminPost('admin_ai_kb_save', {
+    rowIndex: rowIndex || undefined,
+    category: document.getElementById('kb-cat').value.trim(),
+    keywords: document.getElementById('kb-kw').value.trim(),
+    answer: document.getElementById('kb-ans').value.trim(),
+    enabled: document.getElementById('kb-en').checked
+  });
+  if (res.success) { showToast('✅ AI 知識庫已更新'); closeModal(); loadAiKb(); }
+  else showToast(res.error || '失敗', true);
+}
+
+function openChangePin() {
+  openModal(`
+    <h3 style="margin-top:0;">🔑 修改主管後台密碼</h3>
+    <div class="form-grid">
+      <label>目前密碼<input type="password" id="pin-old"></label>
+      <label>新密碼(至少4碼)<input type="password" id="pin-new"></label>
+    </div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px;">
+      <button class="btn btn-outline" onclick="closeModal()">取消</button>
+      <button class="btn" onclick="submitChangePin()">確認修改</button>
+    </div>
+  `);
+}
+
+async function submitChangePin() {
+  const res = await adminPost('admin_change_pin', {
+    oldPin: document.getElementById('pin-old').value.trim(),
+    newPin: document.getElementById('pin-new').value.trim()
+  });
+  if (res.success) { showToast('✅ 密碼已更新'); closeModal(); }
+  else showToast(res.error || '修改失敗', true);
+}
+
+function openModal(html) {
+  document.getElementById('modal-box').innerHTML = html;
+  document.getElementById('modal-bg').style.display = 'flex';
+}
+function closeModal() {
+  document.getElementById('modal-bg').style.display = 'none';
+}
+</script>
+</body>
+</html>

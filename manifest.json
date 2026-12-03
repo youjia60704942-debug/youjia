@@ -1,11 +1,11 @@
 {
-  "name": "優佳人力資源",
-  "short_name": "優佳人力",
-  "description": "優佳人力資源管理後台",
-  "start_url": "/youjia/index.html",
+  "name": "優佳人力資源管理後台",
+  "short_name": "優佳後台",
+  "description": "優佳人力資源 v2 主管後台",
+  "start_url": "/youjia/admin.html",
   "display": "standalone",
-  "background_color": "#162035",
-  "theme_color": "#162035",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
   "orientation": "portrait",
   "lang": "zh-TW",
   "icons": [
