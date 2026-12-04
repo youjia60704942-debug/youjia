@@ -1,24 +1,26 @@
-<!-- VERSION: v20261203-1 -->
+<!-- VERSION: v20261204-1 -->
 <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#3d2817">
+  <link rel="icon" type="image/png" href="./icons/logo-mark.png">
   <title>優佳人力 · 員工服務</title>
   <script src="https://static.line-scdn.net/liff/edge/versions/2.22.3/sdk.js"></script>
   <script src="./config.js"></script>
   <style>
     :root {
-      --bg: #f1f5f9;
+      --bg: #f8f4ed;
       --card: #ffffff;
-      --navy: #0f172a;
-      --primary: #2563eb;
+      --navy: #3d2817;
+      --primary: #b37a32;
       --green: #16a34a;
       --red: #dc2626;
       --amber: #d97706;
-      --text: #1e293b;
-      --muted: #64748b;
-      --border: #e2e8f0;
+      --text: #2b1d12;
+      --muted: #6e5846;
+      --border: #e6dac8;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body {
@@ -26,11 +28,18 @@
       background: var(--bg); color: var(--text); padding-bottom: 84px;
     }
     .topbar {
-      background: var(--navy); color: #fff; padding: 14px 18px;
+      background: linear-gradient(135deg, #4a311c 0%, #2a1a0e 100%); color: #fffaf0; padding: 10px 16px;
+      border-bottom: 2px solid #c9974d;
       display: flex; justify-content: space-between; align-items: center;
-      position: sticky; top: 0; z-index: 20;
+      position: sticky; top: 0; z-index: 20; gap: 8px;
     }
-    .topbar h1 { margin: 0; font-size: 17px; font-weight: 700; }
+    .brand-link { display: flex; align-items: center; gap: 8px; text-decoration: none; color: #fffaf0; font-size: 16px; font-weight: 800; }
+    .brand-link img { width: 30px; height: 30px; border-radius: 8px; border: 1px solid rgba(229,196,140,0.6); }
+    .topbar-right { display: flex; align-items: center; gap: 6px; }
+    .home-btn {
+      font-size: 12px; color: #fffaf0; text-decoration: none; font-weight: 700;
+      background: rgba(229,196,140,0.18); border: 1px solid rgba(229,196,140,0.38); padding: 4px 9px; border-radius: 999px;
+    }
     .topbar .user-pill {
       font-size: 12px; background: rgba(255,255,255,0.14); padding: 4px 10px; border-radius: 999px;
     }
@@ -129,8 +138,14 @@
 <body>
 
 <div class="topbar">
-  <h1>優佳人力 · 員工服務</h1>
-  <span class="user-pill" id="user-pill">載入中…</span>
+  <a class="brand-link" href="./index.html" title="回到首頁">
+    <img src="./icons/logo-mark.png" alt="優佳人力">
+    <span>優佳人力 · 員工服務</span>
+  </a>
+  <div class="topbar-right">
+    <a class="home-btn" href="./index.html">🏠 首頁</a>
+    <span class="user-pill" id="user-pill">載入中…</span>
+  </div>
 </div>
 
 <div class="toast" id="toast"></div>

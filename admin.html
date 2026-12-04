@@ -1,28 +1,36 @@
-<!-- VERSION: v20261203-1 -->
+<!-- VERSION: v20261204-1 -->
 <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#0f172a">
+  <meta name="theme-color" content="#3d2817">
+  <link rel="icon" type="image/png" href="./icons/logo-mark.png">
   <link rel="manifest" href="./manifest.json">
   <link rel="apple-touch-icon" href="./icons/icon-192.png">
   <title>優佳人力 · 主管管理後台 v2</title>
   <script src="./config.js"></script>
   <style>
     :root {
-      --bg: #f1f5f9; --card: #ffffff; --navy: #0f172a; --primary: #2563eb;
-      --green: #16a34a; --red: #dc2626; --amber: #d97706; --text: #1e293b;
-      --muted: #64748b; --border: #e2e8f0;
+      --bg: #f8f4ed; --card: #ffffff; --navy: #3d2817; --primary: #b37a32;
+      --green: #16a34a; --red: #dc2626; --amber: #d97706; --text: #2b1d12;
+      --muted: #6e5846; --border: #e6dac8;
     }
     * { box-sizing: border-box; }
     body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", sans-serif; background: var(--bg); color: var(--text); padding-bottom: 80px; }
     .topbar {
-      background: var(--navy); color: #fff; padding: 12px 18px;
-      display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 30;
+      background: linear-gradient(135deg, #4a311c 0%, #2a1a0e 100%); color: #fffaf0; padding: 10px 18px;
+      border-bottom: 2px solid #c9974d;
+      display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 30; gap: 10px;
     }
-    .topbar h1 { margin: 0; font-size: 16px; display: flex; align-items: center; gap: 8px; }
-    .topbar button { background: rgba(255,255,255,0.14); border: none; color: #fff; padding: 6px 12px; border-radius: 8px; cursor: pointer; font-size: 13px; }
+    .brand-link { display: flex; align-items: center; gap: 9px; text-decoration: none; color: #fffaf0; font-weight: 800; font-size: 16px; }
+    .brand-link img { width: 32px; height: 32px; border-radius: 8px; border: 1px solid rgba(229,196,140,0.6); }
+    .topbar-right { display: flex; align-items: center; gap: 8px; }
+    .topbar a.home-btn, .topbar button {
+      background: rgba(229,196,140,0.16); border: 1px solid rgba(229,196,140,0.35); color: #fffaf0;
+      padding: 6px 11px; border-radius: 8px; cursor: pointer; font-size: 13px; text-decoration: none; font-weight: 600;
+    }
+    .topbar a.home-btn:hover, .topbar button:hover { background: rgba(229,196,140,0.3); }
     .wrap { max-width: 1080px; margin: 0 auto; padding: 16px; }
     .card { background: var(--card); border-radius: 14px; padding: 18px; box-shadow: 0 2px 8px rgba(15,23,42,0.06); margin-bottom: 16px; }
     .card h2 { margin: 0 0 12px; font-size: 17px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
@@ -89,10 +97,16 @@
 <body>
 
 <div class="topbar">
-  <h1>🏢 優佳人力 · 主管後台 <span style="font-size:11px;opacity:0.7;">v2</span></h1>
-  <div id="top-actions" style="display:none;display:flex;gap:8px;">
-    <button onclick="openChangePin()">🔑 改密碼</button>
-    <button onclick="logout()">登出</button>
+  <a class="brand-link" href="./index.html" title="回到首頁">
+    <img src="./icons/logo-mark.png" alt="優佳人力">
+    <span>優佳人力 · 主管後台 <span style="font-size:11px;color:#e5c48c;">v2</span></span>
+  </a>
+  <div class="topbar-right">
+    <a class="home-btn" href="./index.html">🏠 首頁</a>
+    <div id="top-actions" style="display:none;gap:8px;">
+      <button onclick="openChangePin()">🔑 改密碼</button>
+      <button onclick="logout()">登出</button>
+    </div>
   </div>
 </div>
 

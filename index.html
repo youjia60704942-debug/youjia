@@ -1,29 +1,216 @@
-<!-- VERSION: v20261203-1 -->
+<!-- VERSION: v20261204-1 -->
 <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>優佳人力資源系統入口</title>
+  <meta name="theme-color" content="#3d2817">
+  <link rel="icon" type="image/png" href="./icons/logo-mark.png">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="manifest" href="./manifest.json">
+  <title>優佳人力資源 · 優選人才 佳績共創</title>
   <style>
-    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", sans-serif; background: #0f172a; color: #fff; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
-    .box { background: #1e293b; border-radius: 20px; padding: 28px 22px; max-width: 400px; width: 100%; text-align: center; box-shadow: 0 12px 32px rgba(0,0,0,0.35); }
-    h1 { margin: 0 0 6px; font-size: 22px; }
-    p { margin: 0 0 22px; color: #94a3b8; font-size: 14px; }
-    a.card-btn { display: block; text-decoration: none; color: #fff; background: #334155; padding: 15px; border-radius: 14px; margin-bottom: 12px; font-weight: 700; font-size: 16px; transition: background .15s; }
-    a.card-btn:hover { background: #2563eb; }
-    .sub { display: block; font-size: 12px; font-weight: 400; color: #cbd5e1; margin-top: 3px; }
+    :root {
+      --bg-1: #faf6ef;
+      --bg-2: #efe5d5;
+      --card: rgba(255, 253, 249, 0.92);
+      --brown: #3d2817;
+      --brown-soft: #6e523a;
+      --gold: #c28d46;
+      --gold-light: #e5c48c;
+      --gold-dark: #946326;
+      --border: rgba(194, 141, 70, 0.28);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+      color: var(--brown);
+      background:
+        radial-gradient(circle at 12% 10%, rgba(229, 196, 140, 0.38), transparent 42%),
+        radial-gradient(circle at 88% 90%, rgba(194, 141, 70, 0.24), transparent 48%),
+        linear-gradient(145deg, var(--bg-1) 0%, var(--bg-2) 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px 14px;
+    }
+    .shell {
+      width: 100%;
+      max-width: 520px;
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: 26px;
+      overflow: hidden;
+      box-shadow: 0 20px 50px rgba(61, 40, 23, 0.14), 0 2px 10px rgba(194, 141, 70, 0.12);
+      backdrop-filter: blur(8px);
+    }
+    .hero {
+      position: relative;
+      background: #f5ecde;
+      border-bottom: 1.5px solid var(--border);
+    }
+    .hero img {
+      display: block;
+      width: 100%;
+      height: auto;
+      object-fit: cover;
+    }
+    .hero-bar {
+      height: 4px;
+      background: linear-gradient(90deg, #946326, #e5c48c, #c28d46, #f4dfb4, #946326);
+    }
+    .body {
+      padding: 22px 20px 24px;
+    }
+    .section-title {
+      text-align: center;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      color: var(--brown-soft);
+      margin: 0 0 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+    .section-title::before,
+    .section-title::after {
+      content: "";
+      height: 1px;
+      width: 36px;
+      background: linear-gradient(90deg, transparent, var(--gold));
+    }
+    .section-title::after {
+      background: linear-gradient(90deg, var(--gold), transparent);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+    a.entry {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      text-decoration: none;
+      color: var(--brown);
+      background: linear-gradient(135deg, #ffffff 0%, #fcf7ee 100%);
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      padding: 15px 16px;
+      transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    }
+    a.entry:hover {
+      transform: translateY(-2px);
+      border-color: var(--gold);
+      box-shadow: 0 10px 24px rgba(148, 99, 38, 0.16);
+    }
+    a.entry.primary {
+      background: linear-gradient(135deg, #4b311c 0%, #2f1d0f 100%);
+      color: #fffaf0;
+      border-color: var(--gold);
+    }
+    a.entry.primary .sub {
+      color: #e6d1b1;
+    }
+    a.entry.primary .ico {
+      background: linear-gradient(135deg, #e5c48c, #b77f36);
+      color: #2f1d0f;
+    }
+    a.entry.primary .arrow {
+      color: var(--gold-light);
+    }
+    .ico {
+      width: 46px;
+      height: 46px;
+      border-radius: 13px;
+      background: linear-gradient(135deg, #f8ecd8, #ebd3aa);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      flex-shrink: 0;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.7);
+    }
+    .info { flex: 1; }
+    .title {
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+    }
+    .sub {
+      font-size: 12.5px;
+      color: var(--brown-soft);
+      margin-top: 3px;
+      line-height: 1.4;
+    }
+    .arrow {
+      font-size: 18px;
+      color: var(--gold);
+      font-weight: 700;
+    }
+    .footer {
+      text-align: center;
+      font-size: 11.5px;
+      color: #9a7f66;
+      margin-top: 18px;
+      letter-spacing: 0.5px;
+    }
   </style>
 </head>
 <body>
-  <div class="box">
-    <img src="./icons/icon-192.png" alt="優佳人力" style="width:68px;height:68px;border-radius:16px;margin-bottom:12px;">
-    <h1>優佳人力資源系統</h1>
-    <p>請選擇您的身分入口</p>
-    <a class="card-btn" href="./admin.html">🏢 主管／管理師後台<span class="sub">今日看板、審核報班、薪資匯出與設定</span></a>
-    <a class="card-btn" href="./staff.html">📱 員工服務（請優先由 LINE 選單開啟）<span class="sub">GPS 打卡、線上報班、查詢班表與薪資</span></a>
-    <a class="card-btn" href="./client.html">🏭 客戶端主管查詢<span class="sub">查詢貴廠區派工人員出勤明細</span></a>
-    <a class="card-btn" href="./resume.html">📝 新員工履歷建檔<span class="sub">填寫基本資料與上傳證件照</span></a>
+  <div class="shell">
+    <div class="hero">
+      <img src="./icons/logo-banner.jpg" alt="優佳人力資源 優選人才 佳績共創">
+      <div class="hero-bar"></div>
+    </div>
+
+    <div class="body">
+      <div class="section-title">請選擇服務入口</div>
+
+      <div class="grid">
+        <a class="entry primary" href="./admin.html">
+          <div class="ico">🏢</div>
+          <div class="info">
+            <div class="title">主管／管理師後台</div>
+            <div class="sub">今日看板、報班審核、薪資匯出、廠區與 AI 設定</div>
+          </div>
+          <div class="arrow">›</div>
+        </a>
+
+        <a class="entry" href="./staff.html">
+          <div class="ico">📱</div>
+          <div class="info">
+            <div class="title">員工服務入口</div>
+            <div class="sub">GPS 上下班打卡、線上報班、查詢班表與薪資（建議從 LINE 開啟）</div>
+          </div>
+          <div class="arrow">›</div>
+        </a>
+
+        <a class="entry" href="./client.html">
+          <div class="ico">🏭</div>
+          <div class="info">
+            <div class="title">客戶端主管查詢</div>
+            <div class="sub">登入查詢貴廠區派工人員出勤明細與匯出報表</div>
+          </div>
+          <div class="arrow">›</div>
+        </a>
+
+        <a class="entry" href="./resume.html">
+          <div class="ico">📝</div>
+          <div class="info">
+            <div class="title">新員工履歷建檔</div>
+            <div class="sub">首次報到填寫基本資料與上傳證件照片</div>
+          </div>
+          <div class="arrow">›</div>
+        </a>
+      </div>
+
+      <div class="footer">© 優佳人力資源有限公司 · 智慧派遣管理系統 v2</div>
+    </div>
   </div>
 </body>
 </html>

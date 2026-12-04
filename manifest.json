@@ -4,8 +4,8 @@
   "description": "優佳人力資源 v2 主管後台",
   "start_url": "/youjia/admin.html",
   "display": "standalone",
-  "background_color": "#0f172a",
-  "theme_color": "#0f172a",
+  "background_color": "#3d2817",
+  "theme_color": "#3d2817",
   "orientation": "portrait",
   "lang": "zh-TW",
   "icons": [
