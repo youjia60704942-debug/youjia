@@ -666,7 +666,7 @@ async function submit() {
 
     // 2. 同步寫入 Google Sheets 員工清單
     try {
-      await fetch('https://script.google.com/macros/s/AKfycbxXs2mDh1cZYy64cFJ87VGqiTl49wbTlPudoevmojhudp0diUZhffLrRWfkC8ZzRGef/exec', {
+      await fetch('https://script.google.com/macros/s/AKfycbxmDT-zKQUlFQ68WAWtp-CVYYvYyLkb6tEmTNLEpepOrfTWLfPO8fK3e5YjknVpnbP9/exec', {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain' },
         body: JSON.stringify({
