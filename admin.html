@@ -1,4 +1,4 @@
-<!-- VERSION: v20261208-1 -->
+<!-- VERSION: v20261208-2 -->
 <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
@@ -92,6 +92,20 @@
       display: inline-flex; align-items: center; gap: 5px; padding: 6px 10px;
       border: 1.5px solid var(--border); border-radius: 10px; font-size: 13px; cursor: pointer;
     }
+    .photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-top: 8px; }
+    .photo-card {
+      border: 1.5px solid var(--border); border-radius: 10px; overflow: hidden; background: #fff;
+      text-align: center; cursor: pointer; transition: transform .15s, border-color .15s;
+    }
+    .photo-card:hover { transform: translateY(-2px); border-color: var(--primary); }
+    .photo-card img { width: 100%; height: 115px; object-fit: cover; display: block; background: #f3efe8; }
+    .photo-card .plbl { padding: 6px 4px; font-size: 12px; font-weight: 700; color: var(--navy); }
+    .lightbox-bg {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.88); display: none;
+      align-items: center; justify-content: center; flex-direction: column; z-index: 200; padding: 18px;
+    }
+    .lightbox-bg img { max-width: 96vw; max-height: 82vh; border-radius: 10px; box-shadow: 0 8px 32px rgba(0,0,0,0.6); object-fit: contain; }
+    .lightbox-bar { color: #fff; margin-top: 12px; display: flex; align-items: center; gap: 14px; font-size: 14px; font-weight: 700; }
   </style>
 </head>
 <body>
@@ -309,6 +323,15 @@
 <!-- 彈窗容器 -->
 <div class="modal-bg" id="modal-bg" onclick="if(event.target===this)closeModal()">
   <div class="modal-box" id="modal-box"></div>
+</div>
+
+<!-- 全螢幕圖片放大燈箱 -->
+<div class="lightbox-bg" id="lightbox-bg" onclick="closeLightbox()">
+  <img id="lightbox-img" src="" alt="證件照放大" onclick="event.stopPropagation()">
+  <div class="lightbox-bar">
+    <span id="lightbox-title"></span>
+    <button class="btn btn-sm btn-outline" onclick="closeLightbox()">✕ 關閉</button>
+  </div>
 </div>
 
 <script>
@@ -856,11 +879,70 @@ async function viewResume(name) {
       row('工作經歷', r.experience) +
       row('備註', r.notes)
     )}
+    ${sec('📷 證件與存摺照片（點擊縮圖可放大）',
+      '<div id="resume-photos-area" style="font-size:13px;color:var(--muted);padding:6px 0;">⏳ 正在載入證件照片…</div>'
+    )}
     <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px;">
-      <button class="btn btn-outline" onclick="viewPhotos('${r.name.replace(/'/g, '')}')">📷 查看證件照</button>
       <button class="btn" onclick="closeModal()">關閉</button>
     </div>
   `);
+  loadPhotosIntoContainer(r.name, 'resume-photos-area');
+}
+
+const PHOTO_CACHE = {};
+async function loadPhotosIntoContainer(name, containerId) {
+  const el = document.getElementById(containerId);
+  if (!el) return;
+  try {
+    const res = await adminGet('admin_get_emp_photos', { name });
+    if (!document.getElementById(containerId)) return;
+    if (!res.success) {
+      el.innerHTML = '<span style="color:var(--red);">讀取失敗：' + (res.error || '') + '</span>';
+      return;
+    }
+    if (!res.photos || !res.photos.length) {
+      el.innerHTML = '<span style="color:var(--muted);">Drive 尚無「' + name + '」的證件照片</span>';
+      return;
+    }
+
+    el.innerHTML = '<div class="photo-grid">' + res.photos.map(p => `
+      <div class="photo-card" id="pcard-${p.id}" onclick="openPhotoZoom('${p.id}', '${(p.label||'證件照').replace(/'/g, '')}')">
+        <img id="pimg-${p.id}" alt="${p.label}" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='115'%3E%3Crect width='100%25' height='100%25' fill='%23f3efe8'/%3E%3Ctext x='50%25' y='52%25' font-size='12' fill='%238c735b' text-anchor='middle'%3E載入中…%3C/text%3E%3C/svg%3E">
+        <div class="plbl">${p.label}</div>
+      </div>
+    `).join('') + '</div>';
+
+    // 逐張透過後端安全代理抓取圖片並快取
+    for (const p of res.photos) {
+      let dataUrl = PHOTO_CACHE[p.id];
+      if (!dataUrl) {
+        const dRes = await adminGet('admin_get_photo_data', { fileId: p.id });
+        if (dRes.success && dRes.dataUrl) {
+          dataUrl = dRes.dataUrl;
+          PHOTO_CACHE[p.id] = dataUrl;
+        }
+      }
+      const imgEl = document.getElementById('pimg-' + p.id);
+      if (imgEl && dataUrl) imgEl.src = dataUrl;
+    }
+  } catch (err) {
+    if (document.getElementById(containerId)) {
+      el.innerHTML = '<span style="color:var(--red);">照片載入失敗</span>';
+    }
+  }
+}
+
+function openPhotoZoom(fileId, label) {
+  const dataUrl = PHOTO_CACHE[fileId];
+  if (!dataUrl) return showToast('圖片還在載入中，請稍候 1 秒再點', true);
+  document.getElementById('lightbox-img').src = dataUrl;
+  document.getElementById('lightbox-title').textContent = label + '（點擊空白處關閉）';
+  document.getElementById('lightbox-bg').style.display = 'flex';
+}
+
+function closeLightbox() {
+  document.getElementById('lightbox-bg').style.display = 'none';
+  document.getElementById('lightbox-img').src = '';
 }
 
 function copyText(txt) {
@@ -868,19 +950,12 @@ function copyText(txt) {
 }
 
 async function viewPhotos(name) {
-  const res = await adminGet('admin_get_emp_photos', { name });
-  if (!res.success) return showToast(res.error || '讀取失敗', true);
-  if (!res.photos.length) return showToast('Drive 尚無「' + name + '」今年度的證件照', true);
   openModal(`
-    <h3 style="margin-top:0;">📷 ${name} 的 Google Drive 證件照</h3>
-    ${res.photos.map(p => `
-      <div style="margin-bottom:10px;padding:10px;border:1px solid var(--border);border-radius:10px;display:flex;justify-content:space-between;align-items:center;">
-        <span>${p.label}</span>
-        <a class="btn btn-sm" href="https://drive.google.com/file/d/${p.id}/view" target="_blank">在 Drive 開啟</a>
-      </div>
-    `).join('')}
-    <div style="text-align:right;"><button class="btn btn-outline" onclick="closeModal()">關閉</button></div>
+    <h3 style="margin-top:0;">📷 ${name} 的證件照片（點擊縮圖可放大）</h3>
+    <div id="only-photos-area" style="font-size:13px;color:var(--muted);padding:12px 0;">⏳ 正在載入證件照片…</div>
+    <div style="text-align:right;margin-top:14px;"><button class="btn btn-outline" onclick="closeModal()">關閉</button></div>
   `);
+  loadPhotosIntoContainer(name, 'only-photos-area');
 }
 
 // AI 知識庫
