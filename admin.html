@@ -1,4 +1,4 @@
-<!-- VERSION: v20261204-1 -->
+<!-- VERSION: v20261208-1 -->
 <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
@@ -738,7 +738,8 @@ function renderEmployees() {
       <td>${e.blacklist ? '<span class="badge b-rejected">黑名單</span>' : '<span class="badge b-approved">正常</span>'}</td>
       <td style="white-space:nowrap;">
         <button class="btn btn-sm btn-outline" onclick="openEmpModal(${e.rowIndex})">設定</button>
-        <button class="btn btn-sm btn-outline" onclick="viewPhotos('${e.name}')">證件照</button>
+        <button class="btn btn-sm" onclick="viewResume('${e.name.replace(/'/g, '')}')">📄 履歷</button>
+        <button class="btn btn-sm btn-outline" onclick="viewPhotos('${e.name.replace(/'/g, '')}')">📷 證件照</button>
       </td>
     </tr>
   `).join('');
@@ -789,6 +790,80 @@ async function saveEmp(rowIndex) {
   });
   if (res.success) { showToast('✅ 員工資料已儲存'); closeModal(); loadEmployees(); }
   else showToast(res.error || '失敗', true);
+}
+
+async function viewResume(name) {
+  openModal('<div style="text-align:center;padding:28px;color:var(--muted);">⏳ 正在讀取「' + name + '」的完整履歷…</div>');
+  const res = await adminGet('admin_get_emp_resume', { name });
+  if (!res.success) {
+    closeModal();
+    return showToast(res.error || '讀取履歷失敗', true);
+  }
+  const r = res.resume;
+  if (!r) {
+    openModal(`
+      <h3 style="margin-top:0;">📄 ${name} 的完整履歷</h3>
+      <div style="padding:18px;background:#fef3c7;border-radius:12px;color:#92400e;font-size:14px;">
+        目前查無「${name}」的線上履歷資料（可能尚未透過線上表單填寫）。
+      </div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px;">
+        <button class="btn btn-outline" onclick="viewPhotos('${name.replace(/'/g, '')}')">📷 改看證件照</button>
+        <button class="btn btn-outline" onclick="closeModal()">關閉</button>
+      </div>
+    `);
+    return;
+  }
+
+  const row = (label, val) => `<div style="display:flex;gap:8px;padding:6px 0;border-bottom:1px solid #f1ece4;font-size:13.5px;">
+    <span style="min-width:88px;color:var(--muted);font-weight:700;">${label}</span>
+    <span style="flex:1;word-break:break-all;">${val || '<span style="color:#bbb;">未填</span>'}</span>
+  </div>`;
+  const sec = (title, body) => `<div style="margin-top:12px;padding:12px 14px;background:#faf7f2;border:1px solid var(--border);border-radius:12px;">
+    <div style="font-size:13px;font-weight:800;color:var(--navy);margin-bottom:6px;">${title}</div>${body}
+  </div>`;
+
+  const bankCopyBtn = r.bankAccount
+    ? ` <button class="btn btn-sm btn-outline" style="margin-left:6px;" onclick="copyText('${r.bankAccount.replace(/'/g, '')}')">複製帳號</button>`
+    : '';
+
+  openModal(`
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+      <h3 style="margin:0;">📄 ${r.name} 的完整履歷</h3>
+      <span style="font-size:11px;color:var(--muted);">${r.createdAt ? '填寫：' + r.createdAt : ''}</span>
+    </div>
+    ${sec('👤 基本資料',
+      row('姓名 / 性別', `${r.name}${r.gender ? '（' + r.gender + '）' : ''}`) +
+      row('工號', r.empid) +
+      row('身分證字號', r.idno) +
+      row('出生日期', r.birth) +
+      row('聯絡手機', r.phone + (r.phone2 ? ' ／ ' + r.phone2 : '')) +
+      row('戶籍地址', r.addr1) +
+      row('通訊地址', r.addr2)
+    )}
+    ${sec('🆘 緊急聯絡人',
+      row('聯絡人', `${r.ecName || ''}${r.ecRel ? '（' + r.ecRel + '）' : ''}`) +
+      row('聯絡電話', r.ecPhone)
+    )}
+    ${sec('🏦 薪資匯款帳戶',
+      row('銀行／代碼', `${r.bankName || ''}${r.bankCode ? '（' + r.bankCode + '）' : ''} ${r.bankBranch || ''}`) +
+      row('銀行帳號', (r.bankAccount || '') + bankCopyBtn) +
+      row('戶名', r.bankHolder)
+    )}
+    ${sec('🎓 學經歷與備註',
+      row('最高學歷', `${r.eduLevel || ''} ${r.eduSchool || ''} ${r.eduDept || ''}`.trim()) +
+      row('專長證照', r.skills) +
+      row('工作經歷', r.experience) +
+      row('備註', r.notes)
+    )}
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px;">
+      <button class="btn btn-outline" onclick="viewPhotos('${r.name.replace(/'/g, '')}')">📷 查看證件照</button>
+      <button class="btn" onclick="closeModal()">關閉</button>
+    </div>
+  `);
+}
+
+function copyText(txt) {
+  navigator.clipboard?.writeText(txt).then(() => showToast('✅ 已複製：' + txt)).catch(() => showToast('請手動複製', true));
 }
 
 async function viewPhotos(name) {

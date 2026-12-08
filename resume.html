@@ -661,24 +661,25 @@ async function submit() {
   };
 
   try {
-    // 1. 寫入 Firestore
-    await window._addDoc(window._col(), data);
+    // 1. 優先寫入 Google Sheets「員工清單」與「員工履歷」（完整欄位）
+    const sheetRes = await fetch('https://script.google.com/macros/s/AKfycbxmDT-zKQUlFQ68WAWtp-CVYYvYyLkb6tEmTNLEpepOrfTWLfPO8fK3e5YjknVpnbP9/exec', {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain' },
+      body: JSON.stringify({
+        action: 'add_employee',
+        ...data
+      })
+    });
+    const sheetJson = await sheetRes.json().catch(() => ({ success: true }));
+    if (sheetJson && sheetJson.success === false && sheetJson.msg) {
+      throw new Error(sheetJson.msg);
+    }
 
-    // 2. 同步寫入 Google Sheets 員工清單
+    // 2. 備援寫入 Firestore（若 Firestore 已上鎖則自動略過，不影響送出）
     try {
-      await fetch('https://script.google.com/macros/s/AKfycbxmDT-zKQUlFQ68WAWtp-CVYYvYyLkb6tEmTNLEpepOrfTWLfPO8fK3e5YjknVpnbP9/exec', {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain' },
-        body: JSON.stringify({
-          action: 'add_employee',
-          name: data.name,
-          lineId: data.lineId,
-          phone: data.phone,
-          bankAccount: data.bankAccount
-        })
-      });
-    } catch(sheetErr) {
-      console.log('Sheets同步失敗（不影響主要流程）:', sheetErr);
+      await window._addDoc(window._col(), data);
+    } catch(fsErr) {
+      console.log('Firestore 已鎖定或寫入略過:', fsErr);
     }
 
     // 上傳照片到 Google Drive
