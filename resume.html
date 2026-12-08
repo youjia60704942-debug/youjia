@@ -159,6 +159,10 @@ body{font-family:'Noto Sans TC',sans-serif;background:var(--bg);color:var(--navy
     <div class="fld" id="f-idno"><label>身分證字號<span class="req">*</span></label><input id="idno" placeholder="A123456789" maxlength="10" oninput="this.value=this.value.toUpperCase()"><div class="err-text">格式錯誤：第1碼為英文字母、第2碼為1或2、後8碼為數字（共10碼）</div></div>
     <div class="fld" id="f-birth"><label>出生年月日<span class="req">*</span></label><input type="date" id="birth"><div class="err-text">請選擇出生日期</div></div>
   </div>
+  <div class="row row2">
+    <div class="fld"><label>身高 (cm)</label><input id="height" type="number" inputmode="decimal" placeholder="例：170"></div>
+    <div class="fld"><label>體重 (kg)</label><input id="weight" type="number" inputmode="decimal" placeholder="例：65"></div>
+  </div>
   <div class="row row1">
     <div class="fld" id="f-addr1"><label>戶籍地址<span class="req">*</span></label><input id="addr1" placeholder="例：台北市中正區○○路○號"><div class="err-text">請輸入戶籍地址</div></div>
   </div>
@@ -513,6 +517,7 @@ function buildPreview() {
     ${row('工號', g('empid') || '（待管理師填入）')}
     ${row('身分證', g('idno'))}
     ${row('出生日期', g('birth'))}
+    ${row('身高 / 體重', (g('height') ? g('height') + ' cm' : '—') + ' ／ ' + (g('weight') ? g('weight') + ' kg' : '—'))}
     ${row('戶籍地址', g('addr1'))}
     ${row('居住地址', g('addr2') || '（同戶籍）')}
     ${sec('聯絡資訊')}
@@ -648,7 +653,7 @@ async function submit() {
 
   const data = {
     name: g('name'), gender: g('gender'), empid: g('empid').toUpperCase(), idno: g('idno').toUpperCase(),
-    birth: g('birth'), addr1: g('addr1'), addr2: g('addr2'),
+    birth: g('birth'), height: g('height'), weight: g('weight'), addr1: g('addr1'), addr2: g('addr2'),
     phone: g('phone'), phone2: g('phone2'),
     ecName: g('ec-name'), ecRel: g('ec-rel'), ecPhone: g('ec-phone'),
     bankName: bnameClean, bankBranch: g('bbranch'), bankCode: g('bcode'),

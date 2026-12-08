@@ -836,6 +836,7 @@ async function viewResume(name) {
       row('工號', r.empid) +
       row('身分證字號', r.idno) +
       row('出生日期', r.birth) +
+      row('身高 / 體重', (r.height || r.weight) ? `${r.height ? r.height + ' cm' : '未填'} ／ ${r.weight ? r.weight + ' kg' : '未填'}` : '') +
       row('聯絡手機', r.phone + (r.phone2 ? ' ／ ' + r.phone2 : '')) +
       row('戶籍地址', r.addr1) +
       row('通訊地址', r.addr2)
