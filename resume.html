@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>優佳人力資源 · 員工基本資料</title>
+<script src="https://static.line-scdn.net/liff/edge/versions/2.22.3/sdk.js"></script>
+<script src="./config.js"></script>
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
   import { getFirestore, collection, addDoc }
@@ -405,11 +407,33 @@ body{font-family:'Noto Sans TC',sans-serif;background:var(--bg);color:var(--navy
 </div>
 
 <script>
-const lineId = new URLSearchParams(location.search).get('uid') || '';
+let lineId = new URLSearchParams(location.search).get('uid') || '';
+
+async function initResumeLiff() {
+  if (lineId) {
+    document.getElementById('line-ok').style.display = 'flex';
+    return;
+  }
+  if (!window.liff || !window.YOUJIA_CONFIG || !window.YOUJIA_CONFIG.RESUME_LIFF_ID) return;
+  try {
+    await liff.init({ liffId: window.YOUJIA_CONFIG.RESUME_LIFF_ID });
+    if (liff.isLoggedIn()) {
+      const prof = await liff.getProfile();
+      if (prof && prof.userId) {
+        lineId = prof.userId;
+        document.getElementById('line-ok').style.display = 'flex';
+      }
+    } else if (liff.isInClient()) {
+      liff.login();
+    }
+  } catch (e) {
+    console.log('LIFF 初始化略過（非 LINE 環境）:', e);
+  }
+}
 
 document.addEventListener('db-ready', () => {
   document.getElementById('overlay').classList.add('hidden');
-  if (lineId) document.getElementById('line-ok').style.display = 'flex';
+  initResumeLiff();
 });
 setTimeout(() => {
   if (!window._dbReady) document.getElementById('overlay').innerHTML = '<p style="color:#f99;padding:20px;text-align:center">⚠ 連線失敗，請重新整理</p>';
