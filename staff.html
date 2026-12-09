@@ -1,4 +1,4 @@
-<!-- VERSION: v20261204-1 -->
+<!-- VERSION: v20261209-1 -->
 <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
@@ -341,8 +341,9 @@ function updateClock() {
 setInterval(updateClock, 1000);
 updateClock();
 
-// 啟動初始化
+// 啟動初始化（一進頁面立刻平行抓 GPS，不等後端！）
 (async function boot() {
+  getGps();
   const urlParams = new URLSearchParams(location.search);
   const debugUid = urlParams.get('uid');
   const initTab = urlParams.get('tab') || 'punch';
@@ -366,46 +367,69 @@ updateClock();
     return;
   }
 
+  // 先用手機本地快取 0.1 秒秒開畫面，再背景同步最新狀態
+  try {
+    const cachedRaw = localStorage.getItem('yj_staff_cache_' + STATE.userId);
+    if (cachedRaw) {
+      const cached = JSON.parse(cachedRaw);
+      if (cached && cached.registered) {
+        applyInitData(cached, initTab, true);
+      }
+    }
+  } catch (e) {}
+
   await loadInitData(initTab);
 })();
+
+function applyInitData(res, targetTab, isFromCache) {
+  document.getElementById('view-loading').style.display = 'none';
+  if (!res.registered) {
+    document.getElementById('user-pill').textContent = '尚未綁定';
+    document.getElementById('resume-link').href = res.resumeUrl || './resume.html';
+    document.getElementById('view-register').style.display = 'block';
+    document.getElementById('view-main').style.display = 'none';
+    document.getElementById('bottom-nav').style.display = 'none';
+    return;
+  }
+
+  STATE.employee = res.employee;
+  STATE.assignedClients = res.assignedClients || [];
+  STATE.activePunch = res.activePunch;
+  STATE.todayShift = res.todayShift;
+  STATE.contactUrl = res.contactUrl || '';
+
+  document.getElementById('user-pill').textContent = res.employee.name + (res.employee.empid ? ' · ' + res.employee.empid : '');
+  document.getElementById('view-register').style.display = 'none';
+  document.getElementById('view-main').style.display = 'block';
+  document.getElementById('bottom-nav').style.display = 'grid';
+
+  if (!document.getElementById('my-month').value) {
+    const now = new Date();
+    document.getElementById('my-month').value = now.getFullYear() + '-' + String(now.getMonth()+1).padStart(2,'0');
+  }
+  if (!document.getElementById('shift-date').value) setQuickDate(1);
+
+  renderClientsSelect();
+  renderPunchView();
+  if (STATE.gps) refreshGpsStatus();
+  if (targetTab && (!isFromCache || !window._tabInitialized)) {
+    window._tabInitialized = true;
+    switchTab(targetTab);
+  }
+}
 
 async function loadInitData(targetTab) {
   try {
     const res = await window.apiGet({ action: 'staff_init', userId: STATE.userId });
-    document.getElementById('view-loading').style.display = 'none';
-
     if (!res.success) {
+      document.getElementById('view-loading').style.display = 'none';
       showToast(res.error || '讀取失敗', true);
       return;
     }
-    if (!res.registered) {
-      document.getElementById('user-pill').textContent = '尚未綁定';
-      document.getElementById('resume-link').href = res.resumeUrl || './resume.html';
-      document.getElementById('view-register').style.display = 'block';
-      return;
-    }
-
-    STATE.employee = res.employee;
-    STATE.assignedClients = res.assignedClients || [];
-    STATE.activePunch = res.activePunch;
-    STATE.todayShift = res.todayShift;
-    STATE.contactUrl = res.contactUrl || '';
-
-    document.getElementById('user-pill').textContent = res.employee.name + (res.employee.empid ? ' · ' + res.employee.empid : '');
-    document.getElementById('view-register').style.display = 'none';
-    document.getElementById('view-main').style.display = 'block';
-    document.getElementById('bottom-nav').style.display = 'grid';
-
-    // 設定預設月份與報班日期（明天）
-    const now = new Date();
-    document.getElementById('my-month').value = now.getFullYear() + '-' + String(now.getMonth()+1).padStart(2,'0');
-    setQuickDate(1);
-
-    renderClientsSelect();
-    renderPunchView();
-    switchTab(targetTab || 'punch');
-    getGps();
+    try { localStorage.setItem('yj_staff_cache_' + STATE.userId, JSON.stringify(res)); } catch (e) {}
+    applyInitData(res, targetTab, false);
   } catch (err) {
+    document.getElementById('view-loading').style.display = 'none';
     showToast('連線失敗，請檢查網路', true);
   }
 }
@@ -536,7 +560,7 @@ function getGps() {
       refreshGpsStatus();
     },
     () => updateGpsUi('⚠️ 無法取得定位，請開啟手機 GPS 權限', false),
-    { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+    { enableHighAccuracy: true, timeout: 8000, maximumAge: 30000 }
   );
 }
 
@@ -601,14 +625,24 @@ async function submitPunch(type) {
       const card = document.getElementById('punch-result-card');
       if (type === '上班') {
         card.innerHTML = '<strong>✅ 上班打卡成功！</strong><br>廠區：' + res.client + '（' + res.shift + '）<br>時間：' + res.time;
+        STATE.activePunch = { client: res.client, shift: res.shift, clockInTime: res.time, hoursElapsed: '0.0' };
       } else {
         card.innerHTML = '<strong>🏁 下班打卡完成！</strong><br>下班時間：' + res.time +
           '<br>正常工時：' + res.hours + ' 小時 ／ 加班：' + res.overtime + ' 小時' +
           '<br><strong>今日實領薪資：$' + Number(res.salary).toLocaleString() + '</strong>';
+        STATE.activePunch = null;
       }
       card.style.display = 'block';
       showToast(type + '打卡成功！');
-      await loadInitData('punch');
+      renderPunchView();
+      try {
+        const cachedRaw = localStorage.getItem('yj_staff_cache_' + STATE.userId);
+        if (cachedRaw) {
+          const cObj = JSON.parse(cachedRaw);
+          cObj.activePunch = STATE.activePunch;
+          localStorage.setItem('yj_staff_cache_' + STATE.userId, JSON.stringify(cObj));
+        }
+      } catch (e) {}
     }
   } catch (err) {
     showToast('網路異常，請稍後再試', true);
