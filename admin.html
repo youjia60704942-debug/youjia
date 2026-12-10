@@ -1,4 +1,4 @@
-<!-- VERSION: v20261208-2 -->
+<!-- VERSION: v20261210-1 -->
 <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
@@ -157,6 +157,16 @@
     <div class="card" id="stale-card" style="display:none;border:1.5px solid #fca5a5;background:#fef2f2;">
       <h2 style="color:var(--red);">⚠️ 超過 18 小時未打下班卡（請補登或刪除）</h2>
       <div id="stale-list"></div>
+    </div>
+
+    <div class="card" id="anomaly-card" style="display:none;border:1.5px solid #f59e0b;background:#fffbeb;">
+      <h2 style="color:#b45309;">🚨 近期異常／疑似作弊稽核紀錄（最新 15 筆）</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>時間</th><th>員工</th><th>廠區</th><th>異常類型</th><th>詳細內容</th></tr></thead>
+          <tbody id="anomaly-body"></tbody>
+        </table>
+      </div>
     </div>
 
     <div class="card">
@@ -485,6 +495,23 @@ async function loadDashboard() {
     mBox.innerHTML = res.notArrived.map(m =>
       `<span class="badge b-pending" style="margin:3px;font-size:13px;">${m.client} · ${m.name}（${m.shift}）</span>`
     ).join('');
+  }
+
+  // 近期異常稽核紀錄
+  const aCard = document.getElementById('anomaly-card');
+  if (res.anomalies && res.anomalies.length) {
+    aCard.style.display = 'block';
+    document.getElementById('anomaly-body').innerHTML = res.anomalies.map(a => `
+      <tr>
+        <td style="white-space:nowrap;">${a.time}</td>
+        <td><strong>${a.name}</strong></td>
+        <td>${a.client}</td>
+        <td><span class="badge b-rejected">${a.type}</span></td>
+        <td>${a.detail}</td>
+      </tr>
+    `).join('');
+  } else {
+    aCard.style.display = 'none';
   }
 }
 

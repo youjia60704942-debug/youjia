@@ -1,4 +1,4 @@
-<!-- VERSION: v20261209-1 -->
+<!-- VERSION: v20261210-1 -->
 <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
@@ -548,6 +548,17 @@ function calcDistance(lat1, lon1, lat2, lon2) {
   return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
+function getDeviceId() {
+  try {
+    let id = localStorage.getItem('yj_dev_id');
+    if (!id) {
+      id = 'DEV_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
+      localStorage.setItem('yj_dev_id', id);
+    }
+    return id;
+  } catch (e) { return ''; }
+}
+
 function getGps() {
   if (!navigator.geolocation) {
     updateGpsUi('此裝置不支援 GPS 定位', false);
@@ -556,7 +567,11 @@ function getGps() {
   updateGpsUi('📍 定位中…', null);
   navigator.geolocation.getCurrentPosition(
     pos => {
-      STATE.gps = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+      STATE.gps = {
+        lat: pos.coords.latitude,
+        lng: pos.coords.longitude,
+        accuracy: pos.coords.accuracy
+      };
       refreshGpsStatus();
     },
     () => updateGpsUi('⚠️ 無法取得定位，請開啟手機 GPS 權限', false),
@@ -598,7 +613,8 @@ async function submitPunch(type) {
   if (c.lat && c.lng) {
     if (!STATE.gps) return showToast('尚未取得 GPS 定位，請先點「重新定位」', true);
     dist = Math.round(calcDistance(STATE.gps.lat, STATE.gps.lng, c.lat, c.lng));
-    if (dist > (c.radius || 100)) {
+    // 500 公尺內超出直接提示；若離廠區 >= 500 公尺還硬按打卡，交由後端攔截並記錄異常
+    if (dist > (c.radius || 100) && dist < 500) {
       return showToast('不在廠區範圍內（距離 ' + dist + ' 公尺）', true);
     }
   }
@@ -615,6 +631,11 @@ async function submitPunch(type) {
       client: c.name,
       shift: STATE.activePunch ? STATE.activePunch.shift : STATE.punchShift,
       distance: dist,
+      lat: STATE.gps ? STATE.gps.lat : '',
+      lng: STATE.gps ? STATE.gps.lng : '',
+      accuracy: STATE.gps ? STATE.gps.accuracy : '',
+      clientTime: new Date().toISOString(),
+      deviceId: getDeviceId(),
       hasLunch: document.getElementById('out-lunch').checked,
       hasRest: document.getElementById('out-rest').checked
     });
