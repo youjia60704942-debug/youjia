@@ -1,0 +1,498 @@
+<!-- VERSION: v20261210-1 -->
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#3d2817">
+  <meta name="description" content="優佳人力資源有限公司｜專注桃園、新北製造業、食品廠、冷鏈物流與倉儲專業人力派遣。優選人才，佳績共創，結合 LINE 智慧報班打卡系統，提供企業彈性即時的人力支援。">
+  <link rel="icon" type="image/png" href="./icons/logo-mark.png">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <title>優佳人力資源有限公司｜優選人才・佳績共創｜桃園新北人力派遣</title>
+  <style>
+    :root {
+      --bg: #faf6ef;
+      --bg-warm: #f2e8d7;
+      --card: #ffffff;
+      --brown-deep: #26160b;
+      --brown: #3d2817;
+      --brown-soft: #6d533d;
+      --gold: #c28d46;
+      --gold-light: #e7c993;
+      --gold-dark: #946326;
+      --border: rgba(194, 141, 70, 0.28);
+      --shadow: 0 12px 34px rgba(61, 40, 23, 0.09);
+    }
+    * { box-sizing: border-box; scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+      color: var(--brown);
+      background: var(--bg);
+      line-height: 1.65;
+    }
+
+    /* 導覽列 */
+    header {
+      position: sticky; top: 0; z-index: 50;
+      background: rgba(42, 26, 14, 0.96);
+      backdrop-filter: blur(10px);
+      border-bottom: 2px solid var(--gold);
+    }
+    .nav-inner {
+      max-width: 1140px; margin: 0 auto; padding: 11px 20px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .brand {
+      display: flex; align-items: center; gap: 10px;
+      text-decoration: none; color: #fffaf0; font-weight: 800; font-size: 17px; letter-spacing: 0.5px;
+    }
+    .brand img {
+      width: 36px; height: 36px; border-radius: 9px;
+      border: 1.5px solid var(--gold-light);
+    }
+    .brand small { display: block; font-size: 11px; font-weight: 500; color: var(--gold-light); letter-spacing: 1.5px; }
+    nav.nav-links { display: flex; align-items: center; gap: 22px; }
+    nav.nav-links a {
+      color: #f3e6d0; text-decoration: none; font-size: 14px; font-weight: 600; transition: color .15s;
+    }
+    nav.nav-links a:hover { color: var(--gold-light); }
+    .nav-cta {
+      padding: 8px 15px; border-radius: 999px;
+      background: linear-gradient(135deg, #e5c48c, #b77f36);
+      color: #26160b !important; font-weight: 800 !important;
+    }
+    .menu-toggle {
+      display: none; background: rgba(229,196,140,0.16); border: 1px solid rgba(229,196,140,0.4);
+      color: #fffaf0; padding: 6px 11px; border-radius: 8px; font-size: 18px; cursor: pointer;
+    }
+
+    /* 主視覺 Hero */
+    .hero {
+      background:
+        radial-gradient(circle at 18% 20%, rgba(229, 196, 140, 0.32), transparent 45%),
+        radial-gradient(circle at 85% 80%, rgba(194, 141, 70, 0.22), transparent 50%),
+        linear-gradient(155deg, #2b1a0e 0%, #462e1b 55%, #2f1d0f 100%);
+      color: #fffaf0;
+      padding: 56px 20px 64px;
+      border-bottom: 4px solid var(--gold);
+    }
+    .hero-inner {
+      max-width: 1140px; margin: 0 auto;
+      display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 36px; align-items: center;
+    }
+    .hero-tag {
+      display: inline-block; padding: 5px 14px; border-radius: 999px;
+      background: rgba(229, 196, 140, 0.16); border: 1px solid rgba(229, 196, 140, 0.45);
+      color: var(--gold-light); font-size: 12.5px; font-weight: 700; letter-spacing: 1px; margin-bottom: 14px;
+    }
+    .hero h1 {
+      margin: 0 0 14px; font-size: 38px; line-height: 1.25; font-weight: 900; letter-spacing: 0.5px;
+    }
+    .hero h1 span { color: var(--gold-light); }
+    .hero p { margin: 0 0 26px; font-size: 16px; color: #e8dac4; max-width: 540px; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 12px; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 13px 22px; border-radius: 12px; font-size: 15px; font-weight: 800;
+      text-decoration: none; cursor: pointer; transition: transform .15s, box-shadow .15s; border: none;
+    }
+    .btn:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(0,0,0,0.22); }
+    .btn-gold { background: linear-gradient(135deg, #ebd09e, #bc8337); color: #26160b; }
+    .btn-ghost { background: rgba(255,255,255,0.1); color: #fffaf0; border: 1.5px solid rgba(229,196,140,0.5); }
+    .btn-dark { background: linear-gradient(135deg, #4a311c, #2a1a0e); color: #fffaf0; }
+    .hero-card {
+      border-radius: 22px; overflow: hidden;
+      border: 2px solid rgba(229,196,140,0.55);
+      box-shadow: 0 20px 50px rgba(0,0,0,0.38);
+      background: #f5ecde;
+    }
+    .hero-card img { display: block; width: 100%; height: auto; }
+
+    /* 數據亮點條 */
+    .metrics {
+      max-width: 1060px; margin: -28px auto 0; padding: 0 20px; position: relative; z-index: 10;
+    }
+    .metrics-grid {
+      background: #fff; border: 1.5px solid var(--border); border-radius: 18px;
+      box-shadow: var(--shadow); padding: 20px 16px;
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; text-align: center;
+    }
+    .m-item strong { display: block; font-size: 24px; color: var(--gold-dark); font-weight: 900; }
+    .m-item span { font-size: 13px; color: var(--brown-soft); font-weight: 600; }
+
+    /* 區塊通用 */
+    section { padding: 64px 20px; }
+    section.alt { background: linear-gradient(180deg, #f5ede0 0%, #faf6ef 100%); }
+    .container { max-width: 1140px; margin: 0 auto; }
+    .sec-head { text-align: center; max-width: 660px; margin: 0 auto 38px; }
+    .sec-kicker {
+      font-size: 12px; font-weight: 800; letter-spacing: 2.5px; color: var(--gold-dark); text-transform: uppercase;
+    }
+    .sec-head h2 { margin: 6px 0 10px; font-size: 30px; color: var(--brown-deep); font-weight: 900; }
+    .sec-head p { margin: 0; font-size: 15px; color: var(--brown-soft); }
+
+    /* 卡片格線 */
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 22px; }
+    .card {
+      background: var(--card); border: 1.5px solid var(--border); border-radius: 18px;
+      padding: 24px 20px; box-shadow: var(--shadow); transition: transform .18s, border-color .18s;
+    }
+    .card:hover { transform: translateY(-3px); border-color: var(--gold); }
+    .ico-circle {
+      width: 52px; height: 52px; border-radius: 14px;
+      background: linear-gradient(135deg, #f8ecd8, #e8cc9c);
+      display: flex; align-items: center; justify-content: center; font-size: 25px; margin-bottom: 14px;
+    }
+    .card h3 { margin: 0 0 8px; font-size: 18px; color: var(--brown-deep); }
+    .card p { margin: 0; font-size: 14px; color: var(--brown-soft); }
+
+    /* 求職者亮點橫幅 */
+    .job-banner {
+      background: linear-gradient(135deg, #3d2817 0%, #24140a 100%);
+      color: #fffaf0; border-radius: 22px; padding: 34px 28px;
+      border: 1.5px solid var(--gold);
+      display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 24px; align-items: center;
+      margin-bottom: 26px;
+    }
+    .job-banner h3 { margin: 0 0 10px; font-size: 24px; color: var(--gold-light); }
+    .job-banner p { margin: 0; color: #e8dac4; font-size: 15px; }
+    .pill-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    .pill {
+      padding: 5px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 700;
+      background: rgba(229,196,140,0.16); border: 1px solid rgba(229,196,140,0.4); color: var(--gold-light);
+    }
+
+    /* 步驟流程 */
+    .step-num {
+      display: inline-flex; width: 32px; height: 32px; border-radius: 50%;
+      background: linear-gradient(135deg, #e5c48c, #b37a32); color: #26160b;
+      font-weight: 900; align-items: center; justify-content: center; margin-bottom: 10px;
+    }
+
+    /* FAQ */
+    .faq-list { max-width: 820px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+    .faq-item {
+      background: #fff; border: 1.5px solid var(--border); border-radius: 14px; overflow: hidden;
+    }
+    .faq-q {
+      width: 100%; text-align: left; padding: 16px 20px; background: none; border: none;
+      font-size: 15.5px; font-weight: 800; color: var(--brown-deep); cursor: pointer;
+      display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    }
+    .faq-a {
+      display: none; padding: 0 20px 16px; font-size: 14px; color: var(--brown-soft);
+      border-top: 1px dashed var(--border); padding-top: 12px;
+    }
+    .faq-item.open .faq-a { display: block; }
+    .faq-item.open .faq-arrow { transform: rotate(180deg); }
+    .faq-arrow { transition: transform .2s; color: var(--gold-dark); }
+
+    /* 聯絡我們 */
+    .contact-box {
+      background: #fff; border: 2px solid var(--gold); border-radius: 22px;
+      padding: 36px 28px; box-shadow: var(--shadow);
+      display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 28px; align-items: center;
+    }
+    .contact-info-list { list-style: none; padding: 0; margin: 14px 0 0; display: flex; flex-direction: column; gap: 10px; font-size: 14.5px; }
+    .contact-info-list li strong { color: var(--brown-deep); }
+
+    /* Footer */
+    footer {
+      background: var(--brown-deep); color: #d7c3a8; padding: 38px 20px 28px;
+      border-top: 3px solid var(--gold);
+    }
+    .footer-inner {
+      max-width: 1140px; margin: 0 auto;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;
+      font-size: 13px;
+    }
+    .footer-links { display: flex; gap: 16px; flex-wrap: wrap; }
+    .footer-links a { color: var(--gold-light); text-decoration: none; font-weight: 600; }
+
+    /* 懸浮 LINE 按鈕 */
+    .float-line {
+      position: fixed; right: 18px; bottom: 20px; z-index: 40;
+      background: linear-gradient(135deg, #06c755, #049c42); color: #fff;
+      padding: 12px 18px; border-radius: 999px; font-weight: 800; font-size: 14px;
+      text-decoration: none; box-shadow: 0 8px 24px rgba(6,199,85,0.38);
+      display: flex; align-items: center; gap: 7px;
+    }
+
+    @media (max-width: 900px) {
+      .hero-inner, .job-banner, .contact-box { grid-template-columns: 1fr; }
+      .grid-4 { grid-template-columns: repeat(2, 1fr); }
+      .grid-3 { grid-template-columns: 1fr; }
+      .metrics-grid { grid-template-columns: repeat(2, 1fr); }
+      .hero h1 { font-size: 30px; }
+    }
+    @media (max-width: 680px) {
+      nav.nav-links {
+        display: none; position: absolute; top: 60px; left: 0; right: 0;
+        background: #2a1a0e; flex-direction: column; padding: 16px 20px; gap: 14px;
+        border-bottom: 2px solid var(--gold);
+      }
+      nav.nav-links.open { display: flex; }
+      .menu-toggle { display: block; }
+      .grid-4, .grid-2 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="nav-inner">
+    <a class="brand" href="#top">
+      <img src="./icons/logo-mark.png" alt="優佳人力資源">
+      <div>優佳人力資源<small>優選人才・佳績共創</small></div>
+    </a>
+    <button class="menu-toggle" onclick="document.getElementById('nav-links').classList.toggle('open')" aria-label="選單">☰</button>
+    <nav class="nav-links" id="nav-links">
+      <a href="#services" onclick="closeNav()">企業派遣服務</a>
+      <a href="#advantages" onclick="closeNav()">核心優勢</a>
+      <a href="#jobs" onclick="closeNav()">求職應徵</a>
+      <a href="#faq" onclick="closeNav()">常見問答</a>
+      <a href="#contact" onclick="closeNav()">聯絡我們</a>
+      <a class="nav-cta" href="./index.html">系統入口</a>
+    </nav>
+  </div>
+</header>
+
+<!-- Hero 主視覺 -->
+<div class="hero" id="top">
+  <div class="hero-inner">
+    <div>
+      <div class="hero-tag">桃園・新北專業勞務派遣夥伴</div>
+      <h1>優選人才，<span>佳績共創</span><br>企業最穩定的即時人力後盾</h1>
+      <p>優佳人力資源有限公司深耕桃園與新北製造業、食品廠、冷鏈物流與倉儲現場，結合自主開發的 <strong>LINE 智慧報班與 GPS 打卡系統</strong>，讓企業排班透明、人員到勤準時、薪資結算快速。</p>
+      <div class="btn-row">
+        <a class="btn btn-gold" href="#contact">💼 企業合作洽談</a>
+        <a class="btn btn-ghost" href="https://line.me/R/ti/p/@668lnzoa" target="_blank">📱 求職應徵（加官方 LINE）</a>
+      </div>
+    </div>
+    <div class="hero-card">
+      <img src="./icons/logo-banner.jpg" alt="優佳人力資源 優選人才 佳績共創">
+    </div>
+  </div>
+</div>
+
+<!-- 亮點數據條 -->
+<div class="metrics">
+  <div class="metrics-grid">
+    <div class="m-item"><strong>桃園・新北</strong><span>在地深耕即時調度</span></div>
+    <div class="m-item"><strong>LINE 智慧系統</strong><span>報班・GPS打卡・報表透明</span></div>
+    <div class="m-item"><strong>依法合規</strong><span>完整勞健保與個資保護</span></div>
+    <div class="m-item"><strong>快速發薪</strong><span>制度透明・留才率高</span></div>
+  </div>
+</div>
+
+<!-- 1. 企業派遣服務 -->
+<section id="services">
+  <div class="container">
+    <div class="sec-head">
+      <div class="sec-kicker">Enterprise Services</div>
+      <h2>企業人力派遣服務領域</h2>
+      <p>針對旺季急單、固定班別與專案產線，提供經過篩選與職前說明的穩定派遣人力。</p>
+    </div>
+    <div class="grid-4">
+      <div class="card">
+        <div class="ico-circle">🍱</div>
+        <h3>食品加工與包裝廠</h3>
+        <p>熟悉食品廠衛生規範與職前講習流程，配合日夜班產線包裝、理貨與品檢作業。</p>
+      </div>
+      <div class="card">
+        <div class="ico-circle">❄️</div>
+        <h3>冷鏈與低溫物流</h3>
+        <p>支援冷藏、冷凍物流中心撿貨、理貨與進出貨調度，人員均事前宣導禦寒裝備規範。</p>
+      </div>
+      <div class="card">
+        <div class="ico-circle">📦</div>
+        <h3>現代化倉儲理貨</h3>
+        <p>協助大型倉儲進行盤點、分揀、貼標、裝櫃與庫存整理，快速因應電商與大檔期爆量。</p>
+      </div>
+      <div class="card">
+        <div class="ico-circle">⚙️</div>
+        <h3>製造業產線支援</h3>
+        <p>提供桃園、新北工業區各類組裝、加工與現場作業支援，協助企業降低招募與管理成本。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 2. 核心優勢 -->
+<section class="alt" id="advantages">
+  <div class="container">
+    <div class="sec-head">
+      <div class="sec-kicker">Why YouJia</div>
+      <h2>為什麼企業與求職者都選擇優佳？</h2>
+      <p>把傳統紙本與群組喊單升級成數位化管理，讓客戶安心、讓員工放心。</p>
+    </div>
+    <div class="grid-3">
+      <div class="card">
+        <div class="ico-circle">📍</div>
+        <h3>數位化 GPS 打卡與防弊稽核</h3>
+        <p>員工透過官方 LINE 即時 GPS 上下班打卡，內建伺服器對時與異常防弊偵測，出勤紀錄精準透明。</p>
+      </div>
+      <div class="card">
+        <div class="ico-circle">📊</div>
+        <h3>專屬客戶端線上查勤系統</h3>
+        <p>合作企業主管可透過專屬帳號密碼登入，即時查詢貴廠區每日到班名單與工時，一鍵匯出核對報表。</p>
+      </div>
+      <div class="card">
+        <div class="ico-circle">🛡️</div>
+        <h3>專人管理師對接與合規保障</h3>
+        <p>專職管理師即時處理調度、請假與廠區溝通，嚴格遵守台灣勞動法規與個資保護規範，合作零負擔。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 3. 求職者專區 -->
+<section id="jobs">
+  <div class="container">
+    <div class="sec-head">
+      <div class="sec-kicker">Careers &amp; Opportunities</div>
+      <h2>求職應徵・彈性上工首選</h2>
+      <p>無經驗可、免繁瑣紙本流程，一支手機用 LINE 就能完成建檔、報班、打卡與查詢薪資。</p>
+    </div>
+
+    <div class="job-banner">
+      <div>
+        <h3>🔥 桃園・新北 製造業／食品廠／冷鏈倉儲 擴大招募中</h3>
+        <p>日班、夜班多元廠區任選，透明時薪與加班費依勞基法計算，讓您每一分努力都看得到、領得到。</p>
+        <div class="pill-list">
+          <span class="pill">☀️ 日班／🌙 夜班彈性選</span>
+          <span class="pill">💰 下班快速匯款／現領職缺</span>
+          <span class="pill">📱 LINE 一鍵報班查薪資</span>
+          <span class="pill">🤝 專人管理師協助報到</span>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <a class="btn btn-gold" href="https://line.me/R/ti/p/@668lnzoa" target="_blank">💬 加入優佳官方 LINE 應徵</a>
+        <a class="btn btn-ghost" href="https://liff.line.me/2013073535-86hITujX" target="_blank">📝 直接填寫新人線上履歷</a>
+      </div>
+    </div>
+
+    <div class="grid-4">
+      <div class="card">
+        <div class="step-num">1</div>
+        <h3>加入官方 LINE</h3>
+        <p>加入優佳官方帳號 <strong>@668lnzoa</strong>，底部選單一應俱全，免下載額外 App。</p>
+      </div>
+      <div class="card">
+        <div class="step-num">2</div>
+        <h3>手機填寫新人建檔</h3>
+        <p>點選選單「新人建檔」填寫基本資料並上傳證件，系統自動綁定您的 LINE 帳號。</p>
+      </div>
+      <div class="card">
+        <div class="step-num">3</div>
+        <h3>線上報班等核准</h3>
+        <p>管理師為您開通合適廠區後，直接線上選日期報班，核准後自動發送 LINE 報到通知。</p>
+      </div>
+      <div class="card">
+        <div class="step-num">4</div>
+        <h3>到廠打卡領薪水</h3>
+        <p>上班當天用 LINE 一鍵 GPS 打卡，下班立刻看到當日工時與實領薪資明細！</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 4. 常見問答 FAQ -->
+<section class="alt" id="faq">
+  <div class="container">
+    <div class="sec-head">
+      <div class="sec-kicker">FAQ</div>
+      <h2>常見問題</h2>
+      <p>整理企業合作與求職應徵最常詢問的重點事項。</p>
+    </div>
+    <div class="faq-list">
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)">
+          <span>【企業合作】我們廠區需要臨時或長期派遣人力，如何開始合作？</span>
+          <span class="faq-arrow">▼</span>
+        </button>
+        <div class="faq-a">歡迎直接透過下方「管理師 LINE 專線」聯繫我們，告知您的廠區地點、班別時間、預估人數與作業內容，我們將盡速提供客製化報價與人力調度規劃。</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)">
+          <span>【企業合作】合作後如何確認派遣人員的出勤與工時？</span>
+          <span class="faq-arrow">▼</span>
+        </button>
+        <div class="faq-a">優佳提供每位合作企業專屬的「客戶端出勤查詢」帳號，您隨時可在網頁查詢貴廠區每日的上班打卡狀態、正常與加班工時，並一鍵下載 Excel 核對報表。</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)">
+          <span>【求職應徵】沒有相關工廠或倉儲經驗可以應徵嗎？</span>
+          <span class="faq-arrow">▼</span>
+        </button>
+        <div class="faq-a">可以！多數包裝、理貨與產線職缺皆無經驗可，報到前管理師會詳細說明廠區服裝規定、報到地點與注意事項，現場也有人員引導上手。</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)">
+          <span>【求職應徵】薪資與加班費如何計算與發放？</span>
+          <span class="faq-arrow">▼</span>
+        </button>
+        <div class="faq-a">各廠區時薪皆公開透明（日班／夜班依廠區公告為準），加班費依勞基法前 2 小時 1.34 倍、第 3 小時起 1.67 倍計算。系統下班打卡後即時試算，並依各職缺規定提供當天下班匯款或領現服務。</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)">
+          <span>【求職應徵】線上填寫履歷上傳證件照片安全嗎？</span>
+          <span class="faq-arrow">▼</span>
+        </button>
+        <div class="faq-a">您上傳的身分證與存摺照片僅供優佳人力資源辦理人事建檔與薪資匯款使用，檔案透過加密通道歸檔於公司專屬機密空間，嚴格遵守個資法規定，絕不提供第三方。</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 5. 聯絡我們 -->
+<section id="contact">
+  <div class="container">
+    <div class="contact-box">
+      <div>
+        <div class="sec-kicker">Contact Us</div>
+        <h2 style="margin:6px 0 10px;font-size:28px;color:var(--brown-deep);">立即與優佳人力聯繫</h2>
+        <p style="margin:0;color:var(--brown-soft);font-size:15px;">無論是企業派工需求報價，或是求職者詢問職缺與排班細節，歡迎直接透過 LINE 與我們聯繫，專人為您服務。</p>
+        <ul class="contact-info-list">
+          <li>🏢 <strong>公司名稱：</strong>優佳人力資源有限公司</li>
+          <li>📍 <strong>服務區域：</strong>桃園市、新北市各主要工業區與物流園區</li>
+          <li>💬 <strong>官方 LINE 帳號：</strong>@668lnzoa（內建 24 小時 AI 客服＋一鍵報班打卡）</li>
+          <li>👤 <strong>管理師專線：</strong>點擊右側按鈕直接加入管理師 LINE</li>
+        </ul>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        <a class="btn btn-dark" href="https://youjia.pse.is/7jwpag" target="_blank">💼 企業合作／聯繫管理師 LINE</a>
+        <a class="btn btn-gold" href="https://line.me/R/ti/p/@668lnzoa" target="_blank">📱 加入優佳官方帳號（@668lnzoa）</a>
+        <a class="btn btn-ghost" style="color:var(--brown);border-color:var(--gold);background:#faf6ef;" href="./index.html">🔑 既有員工／主管／客戶系統登入</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="footer-inner">
+    <div>© 2026 優佳人力資源有限公司 版權所有｜優選人才・佳績共創</div>
+    <div class="footer-links">
+      <a href="./index.html">系統總入口</a>
+      <a href="./admin.html">主管後台</a>
+      <a href="./client.html">客戶查勤</a>
+      <a href="./resume.html">新人履歷</a>
+    </div>
+  </div>
+</footer>
+
+<a class="float-line" href="https://youjia.pse.is/7jwpag" target="_blank">💬 聯繫管理師</a>
+
+<script>
+function closeNav() {
+  document.getElementById('nav-links').classList.remove('open');
+}
+function toggleFaq(btn) {
+  btn.parentElement.classList.toggle('open');
+}
+</script>
+</body>
+</html>
