@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /youjia/official.html
+Disallow: /youjia/admin.html
+Disallow: /youjia/staff.html
+Disallow: /youjia/client.html
+Disallow: /youjia/resume.html
+
+Sitemap: https://youjia60704942-debug.github.io/youjia/sitemap.xml
