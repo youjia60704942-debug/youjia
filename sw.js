@@ -1,5 +1,5 @@
-// VERSION: v20261210-1
-const CACHE_NAME = 'youjia-v2-8';
+// VERSION: v20261211-1
+const CACHE_NAME = 'youjia-v2-9';
 const CACHE_URLS = [
   '/youjia/admin.html',
   '/youjia/staff.html',

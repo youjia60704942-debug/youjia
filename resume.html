@@ -143,7 +143,11 @@ body{font-family:'Noto Sans TC',sans-serif;background:var(--bg);color:var(--navy
 <!-- 1. 基本資料 -->
 <div class="card on" id="c1">
   <div class="ctitle">👤 基本資料</div>
-  <div id="line-ok" class="line-ok" style="display:none">✅ 已透過 LINE Bot 連結，LINE 帳號將自動綁定</div>
+  <div id="line-ok" class="line-ok" style="display:none">✅ 已透過 LINE 連結，送出後將自動綁定您的帳號</div>
+  <div id="line-warn" style="display:none;background:#fef3c7;border:1px solid #f59e0b;color:#92400e;border-radius:8px;padding:10px 14px;font-size:13px;margin-bottom:14px;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+    <span>⚠️ 尚未偵測到 LINE 帳號，建議登入 LINE 以自動接收班表通知</span>
+    <button type="button" onclick="manualLiffLogin()" style="background:#06c755;color:#fff;border:none;border-radius:6px;padding:6px 12px;font-weight:700;cursor:pointer;font-size:12px;">用 LINE 登入綁定</button>
+  </div>
   <div class="row row2">
     <div class="fld" id="f-name"><label>姓名<span class="req">*</span></label><input id="name" placeholder="請輸入真實姓名"><div class="err-text">請輸入姓名</div></div>
     <div class="fld" id="f-gender"><label>性別<span class="req">*</span></label>
@@ -408,13 +412,15 @@ body{font-family:'Noto Sans TC',sans-serif;background:var(--bg);color:var(--navy
 
 <script>
 let lineId = new URLSearchParams(location.search).get('uid') || '';
+let _liffReadyPromise = null;
 
 async function initResumeLiff() {
   if (lineId) {
     document.getElementById('line-ok').style.display = 'flex';
-    return;
+    document.getElementById('line-warn').style.display = 'none';
+    return lineId;
   }
-  if (!window.liff || !window.YOUJIA_CONFIG || !window.YOUJIA_CONFIG.RESUME_LIFF_ID) return;
+  if (!window.liff || !window.YOUJIA_CONFIG || !window.YOUJIA_CONFIG.RESUME_LIFF_ID) return '';
   try {
     await liff.init({ liffId: window.YOUJIA_CONFIG.RESUME_LIFF_ID });
     if (liff.isLoggedIn()) {
@@ -422,19 +428,36 @@ async function initResumeLiff() {
       if (prof && prof.userId) {
         lineId = prof.userId;
         document.getElementById('line-ok').style.display = 'flex';
+        document.getElementById('line-warn').style.display = 'none';
+        return lineId;
       }
     } else if (liff.isInClient()) {
       liff.login();
+      return '';
+    } else {
+      // 外部瀏覽器未登入 LINE → 顯示一鍵 LINE 登入綁定按鈕
+      document.getElementById('line-warn').style.display = 'flex';
     }
   } catch (e) {
-    console.log('LIFF 初始化略過（非 LINE 環境）:', e);
+    console.log('LIFF 初始化略過:', e);
   }
+  return lineId;
 }
 
-document.addEventListener('db-ready', () => {
+function manualLiffLogin() {
+  if (window.liff) liff.login({ redirectUri: location.href });
+}
+
+// 頁面一載入立刻執行 LIFF 初始化，不再等 Firebase db-ready（徹底修掉競態漏綁！）
+_liffReadyPromise = initResumeLiff();
+
+if (window._dbReady) {
   document.getElementById('overlay').classList.add('hidden');
-  initResumeLiff();
-});
+} else {
+  document.addEventListener('db-ready', () => {
+    document.getElementById('overlay').classList.add('hidden');
+  });
+}
 setTimeout(() => {
   if (!window._dbReady) document.getElementById('overlay').innerHTML = '<p style="color:#f99;padding:20px;text-align:center">⚠ 連線失敗，請重新整理</p>';
 }, 8000);
@@ -671,6 +694,17 @@ async function submit() {
   btn.disabled = true;
   msg.style.display = 'block';
   msg.textContent = '⏳ 送出中，請稍候…';
+
+  // 送出前最後保險：若 lineId 還沒抓完，等待 LIFF 初始化完成再補抓一次
+  if (!lineId && _liffReadyPromise) {
+    try { await _liffReadyPromise; } catch (e) {}
+  }
+  if (!lineId && window.liff && liff.isLoggedIn && liff.isLoggedIn()) {
+    try {
+      const prof = await liff.getProfile();
+      if (prof && prof.userId) lineId = prof.userId;
+    } catch (e) {}
+  }
 
   const bnameRaw = document.getElementById('bname').value;
   const bnameClean = bnameRaw ? bnameRaw.split('|')[0] : '';
