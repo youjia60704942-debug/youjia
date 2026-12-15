@@ -1,4 +1,4 @@
-<!-- VERSION: v20261210-1 -->
+<!-- VERSION: v20261215-1 -->
 <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
@@ -156,7 +156,7 @@
     </div>
 
     <div class="card" id="stale-card" style="display:none;border:1.5px solid #fca5a5;background:#fef2f2;">
-      <h2 style="color:var(--red);">⚠️ 超過 18 小時未打下班卡（請補登或刪除）</h2>
+      <h2 style="color:var(--red);">⚠️ 忘打下班卡／超過 14 小時未下班（請補登正確時間）</h2>
       <div id="stale-list"></div>
     </div>
 
@@ -174,7 +174,7 @@
       <h2>📋 當日出勤明細</h2>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>廠區</th><th>姓名</th><th>班別</th><th>狀態</th><th>工時(正/加)</th><th>薪資</th><th>備註</th><th>操作</th></tr></thead>
+          <thead><tr><th>廠區</th><th>姓名</th><th>班別</th><th>上下班打卡時間</th><th>狀態</th><th>工時(正/加)</th><th>薪資</th><th>備註</th><th>操作</th></tr></thead>
           <tbody id="dash-attend-body"></tbody>
         </table>
       </div>
@@ -454,13 +454,17 @@ async function loadDashboard() {
     pBtn.style.display = 'none';
   }
 
-  // 異常超過18小時未下班
+  // 異常超過14小時未下班 或 已自動標記忘打下班(待補登)
   const sCard = document.getElementById('stale-card');
   if (res.stalePunches && res.stalePunches.length) {
     sCard.style.display = 'block';
     document.getElementById('stale-list').innerHTML = res.stalePunches.map(p => `
       <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #fecaca;gap:8px;flex-wrap:wrap;">
-        <div><strong>${p.name}</strong>（${p.client} · ${p.date} · 已過 ${p.hoursAgo} 小時）</div>
+        <div>
+          <strong>${p.name}</strong>（${p.client} · ${p.shift}）
+          <span style="color:#991b1b;font-weight:700;margin-left:6px;">上班打卡：${p.date} ${p.clockInTime || '—'}</span>
+          <span style="color:var(--muted);font-size:12px;margin-left:6px;">${p.status || '超過 ' + p.hoursAgo + ' 小時'}</span>
+        </div>
         <div style="display:flex;gap:6px;">
           <button class="btn btn-sm btn-green" onclick="openForceClose(${p.rowIndex},'${p.name}','${p.shift}')">補打下班</button>
           <button class="btn btn-sm btn-red" onclick="deletePunchRow(${p.rowIndex})">刪除</button>
@@ -473,20 +477,25 @@ async function loadDashboard() {
 
   const tbody = document.getElementById('dash-attend-body');
   if (!res.attendList.length) {
-    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:var(--muted);">當日尚無打卡紀錄</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;color:var(--muted);">當日尚無打卡紀錄</td></tr>';
   } else {
-    tbody.innerHTML = res.attendList.map(a => `
+    tbody.innerHTML = res.attendList.map(a => {
+      const stCls = a.status === '打卡中' ? 'b-working' : (a.status === '已下班' ? 'b-approved' : 'b-rejected');
+      const timeTxt = `<strong style="color:var(--navy);">${a.clockInTime || '—'}</strong> → ${a.clockOutTime === '打卡中' ? '<span style="color:var(--primary);font-weight:700;">打卡中</span>' : (a.clockOutTime || '—')}`;
+      return `
       <tr>
         <td>${a.client}</td>
         <td><strong>${a.name}</strong></td>
         <td>${a.shift}</td>
-        <td><span class="badge ${a.status==='打卡中'?'b-working':'b-approved'}">${a.status}</span></td>
+        <td style="white-space:nowrap;">${timeTxt}</td>
+        <td><span class="badge ${stCls}">${a.status}</span></td>
         <td>${a.normalHours} / ${a.overtimeHours}</td>
         <td>$${Number(a.salary).toLocaleString()}</td>
         <td>${a.note}</td>
-        <td>${a.status==='打卡中' ? `<button class="btn btn-sm btn-outline" onclick="openForceClose(${a.rowIndex},'${a.name}','${a.shift}')">補下班</button>` : ''}</td>
+        <td>${a.status !== '已下班' ? `<button class="btn btn-sm btn-outline" onclick="openForceClose(${a.rowIndex},'${a.name}','${a.shift}')">補下班</button>` : ''}</td>
       </tr>
-    `).join('');
+    `;
+    }).join('');
   }
 
   const mBox = document.getElementById('dash-missing-list');
