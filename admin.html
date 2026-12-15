@@ -1,4 +1,4 @@
-<!-- VERSION: v20261215-1 -->
+<!-- VERSION: v20261215-2 -->
 <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
@@ -475,6 +475,7 @@ async function loadDashboard() {
     sCard.style.display = 'none';
   }
 
+  window._DASH_ATTEND = res.attendList || [];
   const tbody = document.getElementById('dash-attend-body');
   if (!res.attendList.length) {
     tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;color:var(--muted);">當日尚無打卡紀錄</td></tr>';
@@ -492,7 +493,10 @@ async function loadDashboard() {
         <td>${a.normalHours} / ${a.overtimeHours}</td>
         <td>$${Number(a.salary).toLocaleString()}</td>
         <td>${a.note}</td>
-        <td>${a.status !== '已下班' ? `<button class="btn btn-sm btn-outline" onclick="openForceClose(${a.rowIndex},'${a.name}','${a.shift}')">補下班</button>` : ''}</td>
+        <td style="white-space:nowrap;">
+          ${a.status !== '已下班' ? `<button class="btn btn-sm btn-outline" onclick="openForceClose(${a.rowIndex},'${a.name.replace(/'/g, '')}','${a.shift}')">補下班</button>` : ''}
+          <button class="btn btn-sm" onclick="openEditDaily(${a.rowIndex})">✏️ 修正</button>
+        </td>
       </tr>
     `;
     }).join('');
@@ -556,7 +560,47 @@ async function submitForceClose(rowIndex) {
 async function deletePunchRow(rowIndex) {
   if (!confirm('確定刪除此筆異常打卡紀錄？')) return;
   const res = await adminPost('admin_force_close_punch', { rowIndex, mode: 'delete' });
-  if (res.success) { showToast('已刪除'); loadDashboard(); }
+  if (res.success) { showToast('已刪除'); closeModal(); loadDashboard(); }
+}
+
+function openEditDaily(rowIndex) {
+  const a = (window._DASH_ATTEND || []).find(x => x.rowIndex === rowIndex);
+  if (!a) return;
+  openModal(`
+    <h3 style="margin-top:0;">✏️ 修正出勤與重算薪資：${a.name}</h3>
+    <p style="font-size:13px;color:var(--muted);margin-top:-6px;">${a.date} · ${a.client}（送出後將依該廠區費率自動重算所有薪資欄位）</p>
+    <div class="form-grid">
+      <label>班別<select id="ed-shift"><option ${a.shift==='日班'?'selected':''}>日班</option><option ${a.shift==='夜班'?'selected':''}>夜班</option></select></label>
+      <label>正常工時 (小時)<input type="number" step="0.5" id="ed-nh" value="${a.normalHours}"></label>
+      <label>加班工時 (小時)<input type="number" step="0.5" id="ed-oh" value="${a.overtimeHours}"></label>
+    </div>
+    <div class="row" style="margin-top:12px;">
+      <label style="font-size:13px;"><input type="checkbox" id="ed-lunch" ${(a.note||'').includes('午餐')?'checked':''}> 訂午餐（日班扣70元）</label>
+    </div>
+    <label style="display:block;font-size:12px;font-weight:700;color:var(--muted);margin-top:8px;">備註
+      <input id="ed-note" value="${(a.note||'').replace(/"/g, '&quot;')}" style="width:100%;margin-top:4px;">
+    </label>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:16px;gap:8px;flex-wrap:wrap;">
+      <button class="btn btn-sm btn-red" onclick="deletePunchRow(${a.rowIndex})">🗑️ 刪除此筆</button>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-outline" onclick="closeModal()">取消</button>
+        <button class="btn btn-green" onclick="submitEditDaily(${a.rowIndex})">💾 儲存並自動重算薪資</button>
+      </div>
+    </div>
+  `);
+}
+
+async function submitEditDaily(rowIndex) {
+  const res = await adminPost('admin_edit_daily', {
+    rowIndex,
+    shift: document.getElementById('ed-shift').value,
+    normalHours: document.getElementById('ed-nh').value,
+    overtimeHours: document.getElementById('ed-oh').value,
+    hasLunch: document.getElementById('ed-lunch').checked,
+    note: document.getElementById('ed-note').value.trim()
+  });
+  if (res.success) { showToast('✅ 已修正並重算薪資：$' + Number(res.salary).toLocaleString()); closeModal(); loadDashboard(); }
+  else showToast(res.error || '修正失敗', true);
 }
 
 // ---- 2. 報班審核 ----
