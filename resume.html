@@ -402,9 +402,12 @@ body{font-family:'Noto Sans TC',sans-serif;background:var(--bg);color:var(--navy
   <div class="s-circle">🎉</div>
   <div class="s-title">資料送出成功！</div>
   <div class="s-sub">
-    您的基本資料已成功送出。<br>
-    管理師將盡快審核，審核通過後即可開始報班。<br><br>
-    <a href="https://youjia60704942-debug.github.io/youjia/index.html" style="background:var(--gold);color:var(--navy);padding:14px 32px;border-radius:12px;text-decoration:none;font-weight:700;font-size:16px;display:inline-block;margin-top:8px;">📋 前往報班系統 →</a>
+    <div style="background:#fef3c7;border:1.5px solid #f59e0b;color:#92400e;border-radius:12px;padding:12px 14px;margin:12px auto 16px;max-width:360px;font-size:14px;line-height:1.6;">
+      <strong>⚠️ 最後一步（必點）</strong><br>
+      請點下方綠色按鈕回 LINE 傳送「已填完履歷」，管理師才能在聊天室聯絡您並安排班次！
+    </div>
+    <a id="line-report-btn" href="https://line.me/R/oaMessage/@668lnzoa/?我已填寫完成新人履歷" style="background:#06c755;color:#fff;padding:15px 26px;border-radius:12px;text-decoration:none;font-weight:800;font-size:16px;display:inline-block;margin-bottom:10px;box-shadow:0 4px 14px rgba(6,199,85,0.35);">💬 點此回 LINE 回報「我已填完履歷」</a><br>
+    <a href="https://youjia.pse.is/7jwpag" target="_blank" style="background:var(--gold);color:var(--navy);padding:12px 24px;border-radius:12px;text-decoration:none;font-weight:700;font-size:14px;display:inline-block;margin-top:4px;">👤 直接聯繫管理師 LINE</a>
   </div>
 </div>
 
@@ -798,6 +801,10 @@ async function submit() {
       console.log('照片上傳失敗（不影響主要流程）:', photoErr);
     }
     msg.textContent = '✓ 送出成功！';
+    const repBtn = document.getElementById('line-report-btn');
+    if (repBtn && data.name) {
+      repBtn.href = 'https://line.me/R/oaMessage/@668lnzoa/?' + encodeURIComponent('我已填寫完成新人履歷，姓名：' + data.name);
+    }
     setTimeout(() => {
       document.querySelector('.prog').style.display = 'none';
       document.getElementById('c5').style.display = 'none';
