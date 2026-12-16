@@ -418,6 +418,17 @@ body{font-family:'Noto Sans TC',sans-serif;background:var(--bg);color:var(--navy
 let lineId = new URLSearchParams(location.search).get('uid') || '';
 let _liffReadyPromise = null;
 
+// 防呆：若新人是在 LINE 內點到舊的裸網址 resume.html（沒走 LIFF 也沒帶 ?uid=），自動跳轉至 LIFF 確保 100% 綁定
+(function ensureLiffEntry() {
+  const isLineUA = /Line\//i.test(navigator.userAgent || '');
+  const qs = location.search || '';
+  const hasLiffOrUid = qs.includes('uid=') || qs.includes('liff.') || qs.includes('code=');
+  if (isLineUA && !hasLiffOrUid && !sessionStorage.getItem('yj_liff_redir') && window.YOUJIA_CONFIG && window.YOUJIA_CONFIG.RESUME_LIFF_ID) {
+    sessionStorage.setItem('yj_liff_redir', '1');
+    location.replace('https://liff.line.me/' + window.YOUJIA_CONFIG.RESUME_LIFF_ID);
+  }
+})();
+
 async function initResumeLiff() {
   if (lineId) {
     document.getElementById('line-ok').style.display = 'flex';
