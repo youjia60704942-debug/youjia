@@ -302,7 +302,7 @@ body{font-family:'Noto Sans TC',sans-serif;background:var(--bg);color:var(--navy
     <div style="font-size:15px;font-weight:700;color:#7a5a00;margin-bottom:8px;">🔒 隱私保障聲明</div>
     <div style="font-size:13px;color:#7a5a00;line-height:1.8;">
       您所上傳的證件照片<strong>僅供優佳人力資源公司</strong>作為員工身份驗證及勞資關係建立之用途，絕不會提供給第三方或用於其他用途。<br>
-      <strong>✅ 系統會自動在照片右下角加上「僅供優佳人力資源使用」防盜浮水印</strong>，選完照片即可於下方預覽確認。<br>
+      <strong>✅ 系統會自動在照片加上半透明「僅供優佳人力資源使用」防盜浮水印</strong>（不擋住任何證件文字，選完即可預覽確認）。<br>
       所有檔案均儲存於公司專屬的機密檔案內，僅管理師可存取；如有疑慮，請直接聯繫管理師確認。
     </div>
   </div>
@@ -585,59 +585,46 @@ function buildPreview() {
   document.getElementById('pv').innerHTML = html;
 }
 
-// 在圖片右下角加上防盜浮水印「僅供優佳人力資源使用」
+// 加上半透明斜向滿版防盜浮水印「僅供優佳人力資源使用」（不擋住身分證號碼或任何字跡，且無法裁切）
 function drawWatermark(ctx, w, h) {
   const now = new Date();
   const dateStr = now.getFullYear() + '/' + String(now.getMonth() + 1).padStart(2, '0') + '/' + String(now.getDate()).padStart(2, '0');
-  const mainText = '僅供優佳人力資源使用';
-  const subText  = '他用無效 · ' + dateStr;
+  const line1 = '僅供優佳人力資源使用';
+  const line2 = '他用無效 · ' + dateStr;
 
-  const fontSize = Math.max(16, Math.round(Math.min(w, h) * 0.042));
+  const minSide  = Math.min(w, h);
+  const fontSize = Math.max(16, Math.round(minSide * 0.042));
   const subSize  = Math.max(11, Math.round(fontSize * 0.62));
-  const padX     = Math.round(fontSize * 0.65);
-  const padY     = Math.round(fontSize * 0.45);
-  const margin   = Math.max(12, Math.round(Math.min(w, h) * 0.028));
 
   ctx.save();
-  ctx.font = 'bold ' + fontSize + 'px "Microsoft JhengHei", "Noto Sans TC", sans-serif';
-  const mainW = ctx.measureText(mainText).width;
-  ctx.font = '600 ' + subSize + 'px "Microsoft JhengHei", "Noto Sans TC", sans-serif';
-  const subW  = ctx.measureText(subText).width;
+  // 置中旋轉 -24 度，均勻平鋪半透明浮水印
+  ctx.translate(w / 2, h / 2);
+  ctx.rotate(-24 * Math.PI / 180);
 
-  const boxW = Math.max(mainW, subW) + padX * 2;
-  const boxH = fontSize + subSize + padY * 2 + Math.round(fontSize * 0.25);
-  const bx   = w - boxW - margin;
-  const by   = h - boxH - margin;
-  const r    = Math.round(fontSize * 0.35);
+  const stepX = Math.round(fontSize * 13.5);
+  const stepY = Math.round(fontSize * 6.5);
+  const diag  = Math.ceil(Math.sqrt(w * w + h * h));
 
-  // 半透明深底＋細金邊框
-  ctx.fillStyle = 'rgba(38, 22, 11, 0.72)';
-  ctx.strokeStyle = 'rgba(229, 196, 140, 0.85)';
-  ctx.lineWidth = Math.max(1.5, fontSize * 0.08);
-  ctx.beginPath();
-  ctx.moveTo(bx + r, by);
-  ctx.lineTo(bx + boxW - r, by);
-  ctx.quadraticCurveTo(bx + boxW, by, bx + boxW, by + r);
-  ctx.lineTo(bx + boxW, by + boxH - r);
-  ctx.quadraticCurveTo(bx + boxW, by + boxH, bx + boxW - r, by + boxH);
-  ctx.lineTo(bx + r, by + boxH);
-  ctx.quadraticCurveTo(bx, by + boxH, bx, by + boxH - r);
-  ctx.lineTo(bx, by + r);
-  ctx.quadraticCurveTo(bx, by, bx + r, by);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
 
-  // 主標文字（純白）＋副標日期（淡金）
-  ctx.textAlign = 'right';
-  ctx.textBaseline = 'top';
-  ctx.font = 'bold ' + fontSize + 'px "Microsoft JhengHei", "Noto Sans TC", sans-serif';
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.96)';
-  ctx.fillText(mainText, bx + boxW - padX, by + padY);
+  for (let y = -diag; y <= diag; y += stepY) {
+    const offsetX = (Math.abs(Math.round(y / stepY)) % 2) * Math.round(stepX / 2);
+    for (let x = -diag; x <= diag; x += stepX) {
+      const px = x + offsetX;
+      // 淡白外框＋淡深棕內字（無論淺底或深底都清晰可見，且完全透出底下身分證字號）
+      ctx.font = 'bold ' + fontSize + 'px "Microsoft JhengHei", "Noto Sans TC", sans-serif';
+      ctx.lineWidth = Math.max(1.5, fontSize * 0.08);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+      ctx.fillStyle = 'rgba(90, 52, 20, 0.24)';
+      ctx.strokeText(line1, px, y);
+      ctx.fillText(line1, px, y);
 
-  ctx.font = '600 ' + subSize + 'px "Microsoft JhengHei", "Noto Sans TC", sans-serif';
-  ctx.fillStyle = 'rgba(235, 208, 158, 0.95)';
-  ctx.fillText(subText, bx + boxW - padX, by + padY + fontSize + Math.round(fontSize * 0.22));
+      ctx.font = '600 ' + subSize + 'px "Microsoft JhengHei", "Noto Sans TC", sans-serif';
+      ctx.strokeText(line2, px, y + Math.round(fontSize * 1.05));
+      ctx.fillText(line2, px, y + Math.round(fontSize * 1.05));
+    }
+  }
   ctx.restore();
 }
 
