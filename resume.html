@@ -170,6 +170,27 @@ body{font-family:'Noto Sans TC',sans-serif;background:var(--bg);color:var(--navy
     <div class="fld"><label>身高 (cm)</label><input id="height" type="number" inputmode="decimal" placeholder="例：170"></div>
     <div class="fld"><label>體重 (kg)</label><input id="weight" type="number" inputmode="decimal" placeholder="例：65"></div>
   </div>
+  <div class="row row2">
+    <div class="fld"><label>兵役狀況</label>
+      <select id="military">
+        <option value="">請選擇（選填）</option>
+        <option value="役畢">役畢</option>
+        <option value="免役">免役</option>
+        <option value="未役">未役</option>
+        <option value="待役">待役</option>
+        <option value="不適用（女性）">不適用（女性）</option>
+      </select>
+    </div>
+    <div class="fld"><label>可報到日期</label>
+      <select id="avail-mode" onchange="toggleAvailDate()">
+        <option value="隨時可報到">隨時可報到（最快安排）</option>
+        <option value="一週內可報到">一週內可報到</option>
+        <option value="兩週內可報到">兩週內可報到</option>
+        <option value="custom">指定日期…</option>
+      </select>
+      <input type="date" id="avail-date" style="display:none;margin-top:6px;">
+    </div>
+  </div>
   <div class="row row1">
     <div class="fld" id="f-addr1"><label>戶籍地址<span class="req">*</span></label><input id="addr1" placeholder="例：台北市中正區○○路○號"><div class="err-text">請輸入戶籍地址</div></div>
   </div>
@@ -277,6 +298,19 @@ body{font-family:'Noto Sans TC',sans-serif;background:var(--bg);color:var(--navy
     </div>
     <div class="fld"><label>學校名稱</label><input id="school" placeholder="學校（選填）"></div>
     <div class="fld"><label>科系</label><input id="dept" placeholder="科系（選填）"></div>
+  </div>
+  <div class="sub">語言能力</div>
+  <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+    <label style="display:inline-flex;align-items:center;gap:5px;padding:6px 12px;border:1.5px solid #e2d8c5;border-radius:20px;background:#faf7f2;font-size:13.5px;cursor:pointer;"><input type="checkbox" class="lang-chk" value="國語" checked style="width:auto;">國語</label>
+    <label style="display:inline-flex;align-items:center;gap:5px;padding:6px 12px;border:1.5px solid #e2d8c5;border-radius:20px;background:#faf7f2;font-size:13.5px;cursor:pointer;"><input type="checkbox" class="lang-chk" value="台語" style="width:auto;">台語</label>
+    <label style="display:inline-flex;align-items:center;gap:5px;padding:6px 12px;border:1.5px solid #e2d8c5;border-radius:20px;background:#faf7f2;font-size:13.5px;cursor:pointer;"><input type="checkbox" class="lang-chk" value="客語" style="width:auto;">客語</label>
+    <label style="display:inline-flex;align-items:center;gap:5px;padding:6px 12px;border:1.5px solid #e2d8c5;border-radius:20px;background:#faf7f2;font-size:13.5px;cursor:pointer;"><input type="checkbox" class="lang-chk" value="英語" style="width:auto;">英語</label>
+    <label style="display:inline-flex;align-items:center;gap:5px;padding:6px 12px;border:1.5px solid #e2d8c5;border-radius:20px;background:#faf7f2;font-size:13.5px;cursor:pointer;"><input type="checkbox" class="lang-chk" value="越南語" style="width:auto;">越南語</label>
+    <label style="display:inline-flex;align-items:center;gap:5px;padding:6px 12px;border:1.5px solid #e2d8c5;border-radius:20px;background:#faf7f2;font-size:13.5px;cursor:pointer;"><input type="checkbox" class="lang-chk" value="印尼語" style="width:auto;">印尼語</label>
+    <label style="display:inline-flex;align-items:center;gap:5px;padding:6px 12px;border:1.5px solid #e2d8c5;border-radius:20px;background:#faf7f2;font-size:13.5px;cursor:pointer;"><input type="checkbox" class="lang-chk" value="泰語" style="width:auto;">泰語</label>
+  </div>
+  <div class="row row1">
+    <div class="fld"><label>其他語言補充</label><input id="lang-other" placeholder="例：日語（略懂）、菲律賓語…（選填）"></div>
   </div>
   <div class="sub">專長技能</div>
   <div class="row row1">
@@ -629,16 +663,36 @@ function sec(title) {
   return `<tr class="sec-row"><td colspan="2">${title}</td></tr>`;
 }
 
+function toggleAvailDate() {
+  const mode = document.getElementById('avail-mode').value;
+  const el = document.getElementById('avail-date');
+  el.style.display = (mode === 'custom') ? 'block' : 'none';
+}
+function getAvailDateText() {
+  const mode = document.getElementById('avail-mode').value;
+  if (mode === 'custom') return g('avail-date') || '另約日期';
+  return mode || '隨時可報到';
+}
+function getLanguagesText() {
+  const arr = Array.from(document.querySelectorAll('.lang-chk:checked')).map(x => x.value);
+  const other = g('lang-other');
+  if (other) arr.push(other);
+  return arr.join('、');
+}
+
 function buildPreview() {
   const bnameRaw = document.getElementById('bname').value;
   const bnameDisplay = bnameRaw ? bnameRaw.split('|')[0] : '—';
   const html = `<table class="pvtbl">
     ${sec('基本資料')}
     ${row('姓名', g('name'))}
+    ${row('性別', g('gender'))}
     ${row('工號', g('empid') || '（待管理師填入）')}
     ${row('身分證', g('idno'))}
     ${row('出生日期', g('birth'))}
     ${row('身高 / 體重', (g('height') ? g('height') + ' cm' : '—') + ' ／ ' + (g('weight') ? g('weight') + ' kg' : '—'))}
+    ${row('兵役狀況', g('military'))}
+    ${row('可報到日期', getAvailDateText())}
     ${row('戶籍地址', g('addr1'))}
     ${row('居住地址', g('addr2') || '（同戶籍）')}
     ${sec('聯絡資訊')}
@@ -652,6 +706,7 @@ function buildPreview() {
     ${row('戶名', g('bholder'))}
     ${sec('學歷技能')}
     ${row('學歷', [g('edu'), g('school'), g('dept')].filter(Boolean).join(' '))}
+    ${row('語言能力', getLanguagesText())}
     ${row('專長技能', g('skills'))}
     ${row('工作經歷', getExperienceText().replace(/\n/g, '<br>'))}
     ${row('其他說明', g('notes'))}
@@ -830,7 +885,9 @@ async function submit() {
 
   const data = {
     name: g('name'), gender: g('gender'), empid: g('empid').toUpperCase(), idno: g('idno').toUpperCase(),
-    birth: g('birth'), height: g('height'), weight: g('weight'), addr1: g('addr1'), addr2: g('addr2'),
+    birth: g('birth'), height: g('height'), weight: g('weight'),
+    military: g('military'), languages: getLanguagesText(), availDate: getAvailDateText(),
+    addr1: g('addr1'), addr2: g('addr2'),
     phone: g('phone'), phone2: g('phone2'),
     ecName: g('ec-name'), ecRel: g('ec-rel'), ecPhone: g('ec-phone'),
     bankName: bnameClean, bankBranch: g('bbranch'), bankCode: g('bcode'),
