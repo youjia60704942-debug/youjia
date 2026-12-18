@@ -1,4 +1,4 @@
-<!-- VERSION: v20261215-2 -->
+<!-- VERSION: v20261218-1 -->
 <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
@@ -930,6 +930,7 @@ async function viewResume(name) {
     ? ` <button class="btn btn-sm btn-outline" style="margin-left:6px;" onclick="copyText('${r.bankAccount.replace(/'/g, '')}')">複製帳號</button>`
     : '';
 
+  window._CUR_RESUME = r;
   openModal(`
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
       <h3 style="margin:0;">📄 ${r.name} 的完整履歷</h3>
@@ -957,17 +958,188 @@ async function viewResume(name) {
     ${sec('🎓 學經歷與備註',
       row('最高學歷', `${r.eduLevel || ''} ${r.eduSchool || ''} ${r.eduDept || ''}`.trim()) +
       row('專長證照', r.skills) +
-      row('工作經歷', r.experience) +
+      row('工作經歷', (r.experience || '').replace(/\n/g, '<br>')) +
       row('備註', r.notes)
     )}
     ${sec('📷 證件與存摺照片（點擊縮圖可放大）',
       '<div id="resume-photos-area" style="font-size:13px;color:var(--muted);padding:6px 0;">⏳ 正在載入證件照片…</div>'
     )}
-    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:16px;flex-wrap:wrap;">
+      <button class="btn btn-green" onclick="downloadClientResumePdf()">📥 一鍵下載客戶版履歷 (PDF)</button>
       <button class="btn" onclick="closeModal()">關閉</button>
     </div>
   `);
   loadPhotosIntoContainer(r.name, 'resume-photos-area');
+}
+
+// 產出「給客戶看」的專屬 A4 精裝履歷 PDF（嚴格隱藏身分證字號、銀行存摺與證件照，最多 1~2 頁）
+function downloadClientResumePdf() {
+  const r = window._CUR_RESUME;
+  if (!r) return showToast('請先開啟員工履歷', true);
+
+  const esc = s => String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const today = todayIso().replace(/-/g, '/');
+  const logoUrl = new URL('./icons/logo-mark.png', location.href).href;
+
+  // 計算年齡（若有生日）
+  let ageStr = '';
+  if (r.birth) {
+    const m = r.birth.match(/(\d{4})/);
+    if (m) {
+      const age = new Date().getFullYear() - parseInt(m[1], 10);
+      if (age > 15 && age < 85) ageStr = `（${age} 歲）`;
+    }
+  }
+
+  // 解析 5 格結構化工作經歷（【經歷1】公司：...｜類型：...｜職務：...｜資歷：...｜離職原因：...）
+  const expRaw = String(r.experience || '').trim();
+  let expHtml = '<div class="empty-txt">無填寫工作經歷</div>';
+  if (expRaw) {
+    const lines = expRaw.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+    const structured = lines.filter(l => l.includes('公司：') || l.includes('職務：'));
+    if (structured.length) {
+      const parsePart = (line, key) => {
+        const mm = line.match(new RegExp(key + '：([^｜\\n]+)'));
+        return mm ? mm[1].trim() : '—';
+      };
+      expHtml = `<table class="exp-tbl">
+        <thead><tr><th>公司名稱</th><th>工作類型</th><th>職務名稱</th><th>資歷</th><th>離職原因</th></tr></thead>
+        <tbody>
+          ${structured.map(l => `<tr>
+            <td><strong>${esc(parsePart(l, '公司'))}</strong></td>
+            <td>${esc(parsePart(l, '類型'))}</td>
+            <td>${esc(parsePart(l, '職務'))}</td>
+            <td>${esc(parsePart(l, '資歷'))}</td>
+            <td>${esc(parsePart(l, '離職原因'))}</td>
+          </tr>`).join('')}
+        </tbody>
+      </table>`;
+    } else {
+      expHtml = `<div class="text-box">${esc(expRaw).replace(/\n/g, '<br>')}</div>`;
+    }
+  }
+
+  const html = `<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <title>優佳人力推薦履歷_${esc(r.name)}</title>
+  <style>
+    @page { size: A4 portrait; margin: 12mm 14mm; }
+    * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    body { margin: 0; font-family: "Microsoft JhengHei", "Noto Sans TC", sans-serif; color: #2b1d12; font-size: 12.5px; line-height: 1.5; background: #fff; }
+    .no-print { background: #3d2817; color: #fffaf0; padding: 10px 18px; display: flex; justify-content: space-between; align-items: center; font-size: 13px; }
+    .no-print button { background: #c28d46; color: #fff; border: none; padding: 7px 16px; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 13px; }
+    .sheet { max-width: 794px; margin: 0 auto; padding: 8px 4px; }
+    .header {
+      display: flex; justify-content: space-between; align-items: center;
+      border-bottom: 3px solid #c28d46; padding-bottom: 10px; margin-bottom: 14px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand img { width: 44px; height: 44px; border-radius: 10px; border: 1px solid #d4a65a; }
+    .brand h1 { margin: 0; font-size: 19px; color: #3d2817; letter-spacing: 1px; }
+    .brand small { display: block; font-size: 11px; color: #8c6a43; letter-spacing: 1.5px; }
+    .doc-meta { text-align: right; font-size: 11.5px; color: #6e5846; }
+    .doc-meta strong { display: block; font-size: 15px; color: #3d2817; }
+    .sec { margin-bottom: 13px; break-inside: avoid; }
+    .sec-title {
+      background: #f5ede0; border-left: 4px solid #b37a32; color: #3d2817;
+      font-weight: 800; font-size: 13.5px; padding: 5px 10px; margin-bottom: 8px;
+    }
+    table.info-tbl { width: 100%; border-collapse: collapse; }
+    table.info-tbl td { border: 1px solid #e2d5c1; padding: 6px 9px; vertical-align: top; }
+    table.info-tbl td.lbl { width: 16%; background: #faf6ef; color: #6e5846; font-weight: 700; white-space: nowrap; }
+    table.info-tbl td.val { width: 34%; }
+    table.exp-tbl { width: 100%; border-collapse: collapse; font-size: 12px; }
+    table.exp-tbl th, table.exp-tbl td { border: 1px solid #e2d5c1; padding: 6px 8px; text-align: left; }
+    table.exp-tbl th { background: #faf6ef; color: #3d2817; font-weight: 800; white-space: nowrap; }
+    .text-box { border: 1px solid #e2d5c1; border-radius: 6px; padding: 8px 10px; background: #fffdf9; min-height: 36px; }
+    .empty-txt { color: #9a8a78; font-style: italic; padding: 6px 4px; }
+    .privacy-note {
+      margin-top: 14px; padding: 7px 10px; border: 1px dashed #c9974d; background: #faf6ef;
+      font-size: 11px; color: #6e5846; text-align: center; border-radius: 6px;
+    }
+    @media print { .no-print { display: none !important; } .sheet { padding: 0; } }
+  </style>
+</head>
+<body>
+  <div class="no-print">
+    <span>📄 客戶版人員履歷預覽（已自動隱藏身分證字號、銀行帳號與證件照片）</span>
+    <button onclick="window.print()">🖨️ 另存為 PDF ／ 列印</button>
+  </div>
+  <div class="sheet">
+    <div class="header">
+      <div class="brand">
+        <img src="${logoUrl}" alt="優佳人力資源">
+        <div>
+          <h1>優佳人力資源有限公司</h1>
+          <small>優選人才・佳績共創</small>
+        </div>
+      </div>
+      <div class="doc-meta">
+        <strong>人員推薦履歷表（客戶審核版）</strong>
+        製表日期：${today}
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-title">一、基本資料</div>
+      <table class="info-tbl">
+        <tr>
+          <td class="lbl">姓名</td><td class="val"><strong>${esc(r.name)}</strong></td>
+          <td class="lbl">性別</td><td class="val">${esc(r.gender || '—')}</td>
+        </tr>
+        <tr>
+          <td class="lbl">出生日期</td><td class="val">${esc(r.birth || '—')} ${ageStr}</td>
+          <td class="lbl">身高 / 體重</td><td class="val">${(r.height || r.weight) ? `${esc(r.height || '—')} cm ／ ${esc(r.weight || '—')} kg` : '—'}</td>
+        </tr>
+        <tr>
+          <td class="lbl">聯絡電話</td><td class="val">${esc(r.phone || '—')}${r.phone2 ? ' ／ ' + esc(r.phone2) : ''}</td>
+          <td class="lbl">員工編號</td><td class="val">${esc(r.empid || '待編碼')}</td>
+        </tr>
+        <tr>
+          <td class="lbl">居住地址</td><td colspan="3">${esc(r.addr2 || r.addr1 || '—')}</td>
+        </tr>
+        <tr>
+          <td class="lbl">緊急聯絡人</td><td class="val">${esc(r.ecName || '—')}${r.ecRel ? '（' + esc(r.ecRel) + '）' : ''}</td>
+          <td class="lbl">緊急電話</td><td class="val">${esc(r.ecPhone || '—')}</td>
+        </tr>
+      </table>
+    </div>
+
+    <div class="sec">
+      <div class="sec-title">二、最高學歷與專長技能</div>
+      <table class="info-tbl">
+        <tr>
+          <td class="lbl">學歷程度</td><td class="val">${esc(r.eduLevel || '—')}</td>
+          <td class="lbl">學校 / 科系</td><td class="val">${esc([r.eduSchool, r.eduDept].filter(Boolean).join(' ') || '—')}</td>
+        </tr>
+        <tr>
+          <td class="lbl">專長與證照</td><td colspan="3">${esc(r.skills || '—').replace(/\n/g, '<br>')}</td>
+        </tr>
+      </table>
+    </div>
+
+    <div class="sec">
+      <div class="sec-title">三、工作經歷</div>
+      ${expHtml}
+    </div>
+
+    ${r.notes ? `<div class="sec"><div class="sec-title">四、其他說明</div><div class="text-box">${esc(r.notes).replace(/\n/g, '<br>')}</div></div>` : ''}
+
+    <div class="privacy-note">
+      🔒 依個資法保護規範，本客戶審核版履歷已隱藏員工身分證字號、銀行帳戶資訊及證件影本；本資料僅供貴公司面試與派工審核使用。
+    </div>
+  </div>
+  <script>setTimeout(() => window.print(), 350);<\/script>
+</body>
+</html>`;
+
+  const w = window.open('', '_blank', 'width=860,height=920');
+  if (!w) return showToast('瀏覽器阻擋了彈出視窗，請允許彈出視窗後再點一次', true);
+  w.document.open();
+  w.document.write(html);
+  w.document.close();
 }
 
 const PHOTO_CACHE = {};
