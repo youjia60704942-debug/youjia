@@ -282,10 +282,12 @@ body{font-family:'Noto Sans TC',sans-serif;background:var(--bg);color:var(--navy
   <div class="row row1">
     <div class="fld"><label>專長技能</label><textarea id="skills" placeholder="例：電腦操作、倉儲管理、堆高機執照、食品相關證照、叉車…"></textarea></div>
   </div>
-  <div class="sub">工作經歷</div>
-  <div class="row row1">
-    <div class="fld"><label>過去工作經歷</label><textarea id="exp" placeholder="例：○○公司 倉管 2年；○○工廠 作業員 3年（選填）"></textarea></div>
+  <div class="sub">工作經歷（選填，無經驗可留空）</div>
+  <div class="hint" style="margin:-6px 0 12px;background:#faf7f2;border:1px solid #e6dac8;padding:8px 12px;border-radius:8px;color:#6e5846;">
+    💡 範例：公司名稱「○○食品」／工作類型「食品製造」／職務「產線作業員」／資歷「2年」／離職原因「合約到期」
   </div>
+  <div id="exp-list"></div>
+  <button type="button" class="btn btn-o" style="width:100%;margin-bottom:14px;padding:10px;font-size:14px;" onclick="addExpRow()">＋ 新增一段工作經歷</button>
   <div class="sub">其他</div>
   <div class="row row1">
     <div class="fld"><label>其他說明</label><textarea id="notes" placeholder="其他需要說明的事項（選填）"></textarea></div>
@@ -479,6 +481,63 @@ setTimeout(() => {
 
 function g(id) { return document.getElementById(id).value.trim(); }
 
+// 動態工作經歷 5 格（公司名稱、工作類型、職務名稱、資歷、離職原因）
+let _expIdx = 0;
+function addExpRow() {
+  _expIdx++;
+  const box = document.getElementById('exp-list');
+  const num = box.children.length + 1;
+  const div = document.createElement('div');
+  div.className = 'exp-card';
+  div.style.cssText = 'border:1.5px solid #e6dac8;background:#fcfaf6;border-radius:12px;padding:12px 14px;margin-bottom:12px;';
+  div.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <strong style="font-size:13px;color:var(--navy);">工作經歷 #${num}</strong>
+      ${num > 1 ? '<button type="button" onclick="this.closest(\'.exp-card\').remove();renumberExp()" style="border:none;background:none;color:#dc2626;font-size:12px;font-weight:700;cursor:pointer;">✕ 移除</button>' : ''}
+    </div>
+    <div class="row row2">
+      <div class="fld"><label>1. 公司名稱</label><input class="exp-co" placeholder="例：○○食品股份有限公司"></div>
+      <div class="fld"><label>2. 工作類型</label><input class="exp-type" placeholder="例：製造業、倉儲物流、餐飲服務"></div>
+    </div>
+    <div class="row row2">
+      <div class="fld"><label>3. 職務名稱</label><input class="exp-role" placeholder="例：產線作業員、倉管、品檢員"></div>
+      <div class="fld"><label>4. 資歷</label><input class="exp-dur" placeholder="例：2年6個月、8個月"></div>
+    </div>
+    <div class="row row1" style="margin-bottom:0;">
+      <div class="fld"><label>5. 離職原因</label><input class="exp-reason" placeholder="例：合約到期、生涯規劃、搬家"></div>
+    </div>
+  `;
+  box.appendChild(div);
+}
+function renumberExp() {
+  document.querySelectorAll('#exp-list .exp-card').forEach((el, i) => {
+    const st = el.querySelector('strong');
+    if (st) st.textContent = '工作經歷 #' + (i + 1);
+  });
+}
+function getExperienceText() {
+  const cards = document.querySelectorAll('#exp-list .exp-card');
+  const lines = [];
+  cards.forEach((c, idx) => {
+    const co = c.querySelector('.exp-co').value.trim();
+    const tp = c.querySelector('.exp-type').value.trim();
+    const rl = c.querySelector('.exp-role').value.trim();
+    const du = c.querySelector('.exp-dur').value.trim();
+    const rs = c.querySelector('.exp-reason').value.trim();
+    if (!co && !tp && !rl && !du && !rs) return;
+    const parts = [];
+    if (co) parts.push('公司：' + co);
+    if (tp) parts.push('類型：' + tp);
+    if (rl) parts.push('職務：' + rl);
+    if (du) parts.push('資歷：' + du);
+    if (rs) parts.push('離職原因：' + rs);
+    lines.push('【經歷' + (lines.length + 1) + '】' + parts.join('｜'));
+  });
+  return lines.join('\n');
+}
+// 預設先顯示第 1 段工作經歷的 5 格
+addExpRow();
+
 // 銀行下拉自動帶入代碼
 function fillBankCode() {
   const sel = document.getElementById('bname');
@@ -594,7 +653,7 @@ function buildPreview() {
     ${sec('學歷技能')}
     ${row('學歷', [g('edu'), g('school'), g('dept')].filter(Boolean).join(' '))}
     ${row('專長技能', g('skills'))}
-    ${row('工作經歷', g('exp'))}
+    ${row('工作經歷', getExperienceText().replace(/\n/g, '<br>'))}
     ${row('其他說明', g('notes'))}
   </table>`;
   document.getElementById('pv').innerHTML = html;
@@ -777,7 +836,7 @@ async function submit() {
     bankName: bnameClean, bankBranch: g('bbranch'), bankCode: g('bcode'),
     bankAccount: g('bacct'), bankHolder: g('bholder'),
     eduLevel: g('edu'), eduSchool: g('school'), eduDept: g('dept'),
-    skills: g('skills'), experience: g('exp'), notes: g('notes'),
+    skills: g('skills'), experience: getExperienceText(), notes: g('notes'),
     lineId: lineId,
     createdAt: new Date().toLocaleString('zh-TW', {timeZone:'Asia/Taipei', year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', second:'2-digit', hour12:false}).replace(/\//g,'-'),
     status: 'active'
