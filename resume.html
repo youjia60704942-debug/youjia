@@ -785,7 +785,7 @@ async function submit() {
 
   try {
     // 1. 優先寫入 Google Sheets「員工清單」與「員工履歷」（完整欄位）
-    const sheetRes = await fetch('https://script.google.com/macros/s/AKfycbxmDT-zKQUlFQ68WAWtp-CVYYvYyLkb6tEmTNLEpepOrfTWLfPO8fK3e5YjknVpnbP9/exec', {
+    const sheetRes = await fetch((window.YOUJIA_CONFIG && window.YOUJIA_CONFIG.GAS_URL) || 'https://script.google.com/macros/s/AKfycbyq2sbzIZbAq6i1G-eIrZu2aD82JEX7gpo7M0y7b8XLfPmtLMjDA9up7xzIOeyhJD_wYA/exec', {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain' },
       body: JSON.stringify({

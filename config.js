@@ -1,10 +1,10 @@
-// VERSION: v20261209-1
+// VERSION: v20261218-1
 // 優佳人力資源 v2 - 前端共用設定（未來若更換部署網址，只改這裡即可）
 window.YOUJIA_CONFIG = {
-  GAS_URL: 'https://script.google.com/macros/s/AKfycbxmDT-zKQUlFQ68WAWtp-CVYYvYyLkb6tEmTNLEpepOrfTWLfPO8fK3e5YjknVpnbP9/exec',
+  GAS_URL: 'https://script.google.com/macros/s/AKfycbyq2sbzIZbAq6i1G-eIrZu2aD82JEX7gpo7M0y7b8XLfPmtLMjDA9up7xzIOeyhJD_wYA/exec',
   LIFF_ID: '2013073535-zSw0Nl0F',
   RESUME_LIFF_ID: '2013073535-86hITujX',
-  VERSION: 'v20261209-1'
+  VERSION: 'v20261218-1'
 };
 
 // 通用 GET 呼叫
