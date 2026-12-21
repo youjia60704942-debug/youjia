@@ -331,8 +331,8 @@
   <button class="nav-btn" id="nav-manage" onclick="switchPage('manage')"><span class="ico">⚙️</span><span>設定管理</span></button>
 </nav>
 
-<!-- 彈窗容器 -->
-<div class="modal-bg" id="modal-bg" onclick="if(event.target===this)closeModal()">
+<!-- 彈窗容器（移除點擊背景自動關閉，避免填表時誤點外面遺失資料） -->
+<div class="modal-bg" id="modal-bg">
   <div class="modal-box" id="modal-box"></div>
 </div>
 
@@ -744,23 +744,31 @@ async function loadClients() {
     if (prev) sel.value = prev;
   });
 
-  document.getElementById('client-body').innerHTML = CLIENTS.map((c, idx) => `
+  document.getElementById('client-body').innerHTML = CLIENTS.map((c, idx) => {
+    const hasNightRate = Number(c.nightRate) > 0;
+    const hasNightTime = !!(c.nightStart || c.nightEnd);
+    const rateHtml = hasNightRate
+      ? `日$${c.dayRate||0} / 夜$${c.nightRate}`
+      : `日$${c.dayRate||0} <span style="color:var(--muted);font-size:12px;">(無夜班)</span>`;
+    const timeHtml = `日 ${c.dayStart||'-'}~${c.dayEnd||'-'}` +
+      (hasNightTime ? `<br>夜 ${c.nightStart||'-'}~${c.nightEnd||'-'}` : '');
+    return `
     <tr>
       <td><strong>${c.name}</strong></td>
-      <td>日$${c.dayRate||215} / 夜$${c.nightRate||240}</td>
-      <td>日 ${c.dayStart||'-'}~${c.dayEnd||'-'}<br>夜 ${c.nightStart||'-'}~${c.nightEnd||'-'}</td>
+      <td>${rateHtml}</td>
+      <td>${timeHtml}</td>
       <td>${c.restHours}h</td>
       <td>${c.radius}m</td>
       <td style="white-space:nowrap;">
         <button class="btn btn-sm btn-outline" onclick="openClientModal(${idx})">編輯</button>
         <button class="btn btn-sm btn-red" onclick="deleteClient('${c.name}')">刪除</button>
       </td>
-    </tr>
-  `).join('');
+    </tr>`;
+  }).join('');
 }
 
 function openClientModal(idx) {
-  const c = idx !== null ? CLIENTS[idx] : { radius: 100, restHours: 0.5, dayRate: 215, nightRate: 240 };
+  const c = idx !== null ? CLIENTS[idx] : { radius: 100, restHours: 0.5, dayRate: 215, nightRate: '' };
   openModal(`
     <h3 style="margin-top:0;">${idx !== null ? '編輯廠區：' + c.name : '新增廠區'}</h3>
     <div class="form-grid">
@@ -770,16 +778,16 @@ function openClientModal(idx) {
       <label>經度 (lng)<input id="c-lng" value="${c.lng??''}"></label>
       <label>打卡範圍(公尺)<input id="c-radius" type="number" value="${c.radius||100}"></label>
       <label>休息時數(小時)<input id="c-rest" type="number" step="0.5" value="${c.restHours??0.5}"></label>
-      <label>日班時薪<input id="c-dr" type="number" value="${c.dayRate||''}"></label>
-      <label>夜班時薪<input id="c-nr" type="number" value="${c.nightRate||''}"></label>
+      <label>日班時薪<input id="c-dr" type="number" value="${c.dayRate||''}" placeholder="例：220"></label>
+      <label>夜班時薪<input id="c-nr" type="number" value="${c.nightRate||''}" placeholder="無夜班請留空"></label>
       <label>日班1.34基準<input id="c-d134" type="number" value="${c.dayOt134Base||''}"></label>
       <label>日班1.67基準<input id="c-d167" type="number" value="${c.dayOt167Base||''}"></label>
       <label>夜班1.34基準<input id="c-n134" type="number" value="${c.nightOt134Base||''}"></label>
       <label>夜班1.67基準<input id="c-n167" type="number" value="${c.nightOt167Base||''}"></label>
       <label>日班開始<input id="c-ds" value="${c.dayStart||''}" placeholder="08:00"></label>
       <label>日班結束<input id="c-de" value="${c.dayEnd||''}" placeholder="16:30"></label>
-      <label>夜班開始<input id="c-ns" value="${c.nightStart||''}" placeholder="20:30"></label>
-      <label>夜班結束<input id="c-ne" value="${c.nightEnd||''}" placeholder="05:00"></label>
+      <label>夜班開始<input id="c-ns" value="${c.nightStart||''}" placeholder="無夜班請留空"></label>
+      <label>夜班結束<input id="c-ne" value="${c.nightEnd||''}" placeholder="無夜班請留空"></label>
     </div>
     <label style="display:block;font-size:12px;font-weight:700;color:var(--muted);margin-top:10px;">注意事項（核准通知與 AI 客服都會讀取）
       <textarea id="c-notice" rows="3" style="width:100%;margin-top:4px;">${c.notice||''}</textarea>
