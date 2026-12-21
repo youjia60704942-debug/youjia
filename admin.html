@@ -852,6 +852,7 @@ function renderEmployees() {
         <button class="btn btn-sm btn-outline" onclick="openEmpModal(${e.rowIndex})">設定</button>
         <button class="btn btn-sm" onclick="viewResume('${e.name.replace(/'/g, '')}')">📄 履歷</button>
         <button class="btn btn-sm btn-green" onclick="quickDownloadResumePdf('${e.name.replace(/'/g, '')}')">📥 下載履歷</button>
+        <button class="btn btn-sm btn-outline" onclick="openInterviewModal(${e.rowIndex})">📅 通知面試</button>
         <button class="btn btn-sm btn-outline" onclick="viewPhotos('${e.name.replace(/'/g, '')}')">📷 證件照</button>
       </td>
     </tr>
@@ -903,6 +904,164 @@ async function saveEmp(rowIndex) {
   });
   if (res.success) { showToast('✅ 員工資料已儲存'); closeModal(); loadEmployees(); }
   else showToast(res.error || '失敗', true);
+}
+
+// ---- 通知員工面試時間（LINE Flex 推播 ＋ 0額度複製文字備案）----
+function openInterviewModal(rowIndex) {
+  const e = EMPLOYEES.find(x => x.rowIndex === rowIndex);
+  if (!e) return;
+  window._IV_EMP = e;
+
+  const tmr = new Date();
+  tmr.setDate(tmr.getDate() + 1);
+  const tmrIso = tmr.getFullYear() + '-' + String(tmr.getMonth() + 1).padStart(2, '0') + '-' + String(tmr.getDate()).padStart(2, '0');
+
+  const clientOpts = CLIENTS.map(c => `<option value="${c.name.replace(/"/g, '&quot;')}">${c.name}</option>`).join('');
+  const defaultItems = ['身分證正本', '原子筆', '口罩', '包鞋／防滑鞋', '印章', '體檢表'];
+  const itemChips = defaultItems.map((it, i) => `
+    <label class="chip-label">
+      <input type="checkbox" class="iv-item-chk" value="${it}" ${i < 2 ? 'checked' : ''}> ${it}
+    </label>
+  `).join('');
+
+  const lineStatusHtml = e.lineId
+    ? '<span class="badge b-approved">✅ 已綁定 LINE（可直接推播卡片）</span>'
+    : '<span class="badge b-pending">⚠️ 未綁定 LINE（請用下方「複製文字手動傳」）</span>';
+
+  openModal(`
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+      <h3 style="margin:0;">📅 通知面試：${e.name}</h3>
+      ${lineStatusHtml}
+    </div>
+    <div class="form-grid">
+      <label>面試廠區
+        <select id="iv-client" onchange="onIvClientChange()">
+          <option value="">請選擇廠區…</option>
+          ${clientOpts}
+          <option value="__custom__">✏️ 自訂廠區名稱…</option>
+        </select>
+      </label>
+      <label id="iv-custom-wrap" style="display:none;">自訂廠區名稱
+        <input id="iv-client-custom" placeholder="例：〇〇食品桃園廠">
+      </label>
+      <label>面試日期<input id="iv-date" type="date" value="${tmrIso}"></label>
+      <label>面試時間<input id="iv-time" type="time" value="09:30"></label>
+    </div>
+    <div class="form-grid" style="margin-top:8px;">
+      <label style="grid-column:1 / -1;">報到地點／詳細地址（導航按鈕優先使用此地址）
+        <input id="iv-addr" placeholder="例：桃園市〇〇區〇〇路○號（大門警衛室換證找林小姐）">
+      </label>
+      <label>現場聯絡窗口<input id="iv-contact" placeholder="例：優佳管理師 09XX-XXX-XXX（選填）"></label>
+      <label>其他攜帶物品<input id="iv-items-extra" placeholder="例：大頭照2張、存摺影本（選填）"></label>
+    </div>
+    <div style="margin-top:10px;">
+      <div style="font-size:12px;font-weight:700;color:var(--muted);">應備物品（快速勾選）</div>
+      <div class="chip-group">${itemChips}</div>
+    </div>
+    <label style="display:block;font-size:12px;font-weight:700;color:var(--muted);margin-top:10px;">注意事項／備註
+      <textarea id="iv-note" rows="3" style="width:100%;margin-top:4px;" placeholder="例：請提前 10 分鐘抵達，服裝整齊、勿穿拖鞋"></textarea>
+    </label>
+    <div id="iv-gps-hint" style="font-size:12px;color:var(--muted);margin-top:6px;"></div>
+    <div style="display:flex;gap:8px;justify-content:space-between;align-items:center;margin-top:16px;flex-wrap:wrap;">
+      <button class="btn btn-outline" onclick="copyInterviewText()">📋 複製文字手動傳（不耗額度）</button>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-outline" onclick="closeModal()">取消</button>
+        <button class="btn btn-green" id="iv-send-btn" onclick="sendInterviewNotify()" ${e.lineId ? '' : 'disabled style="opacity:0.5;cursor:not-allowed;"'}>📨 LINE 推播面試通知卡</button>
+      </div>
+    </div>
+  `);
+}
+
+function onIvClientChange() {
+  const val = document.getElementById('iv-client').value;
+  document.getElementById('iv-custom-wrap').style.display = (val === '__custom__') ? 'block' : 'none';
+  const hint = document.getElementById('iv-gps-hint');
+  const noteEl = document.getElementById('iv-note');
+  const c = CLIENTS.find(x => x.name === val);
+  if (c) {
+    if (c.notice && (!noteEl.value.trim() || noteEl.dataset.autoNotice === '1')) {
+      noteEl.value = c.notice;
+      noteEl.dataset.autoNotice = '1';
+    }
+    hint.textContent = (c.lat && c.lng)
+      ? '🗺️ 已帶入「' + c.name + '」廠區定位座標，若未填地址也會自動產生 Google 地圖導航按鈕。'
+      : '';
+  } else {
+    hint.textContent = '';
+  }
+}
+
+function collectInterviewPayload() {
+  const e = window._IV_EMP;
+  const sel = document.getElementById('iv-client').value;
+  const client = (sel === '__custom__') ? document.getElementById('iv-client-custom').value.trim() : sel;
+  const date = document.getElementById('iv-date').value;
+  const time = document.getElementById('iv-time').value;
+  const address = document.getElementById('iv-addr').value.trim();
+  const contact = document.getElementById('iv-contact').value.trim();
+  const checkedItems = Array.from(document.querySelectorAll('.iv-item-chk:checked')).map(x => x.value);
+  const extraItem = document.getElementById('iv-items-extra').value.trim();
+  if (extraItem) checkedItems.push(extraItem);
+  const items = checkedItems.join('、');
+  const note = document.getElementById('iv-note').value.trim();
+  const cObj = CLIENTS.find(x => x.name === client);
+  return {
+    name: e ? e.name : '',
+    lineId: e ? (e.lineId || '') : '',
+    client, date, time, address, contact, items, note,
+    lat: cObj && cObj.lat ? String(cObj.lat) : '',
+    lng: cObj && cObj.lng ? String(cObj.lng) : ''
+  };
+}
+
+function copyInterviewText() {
+  const p = collectInterviewPayload();
+  if (!p.client) return showToast('請先選擇或輸入面試廠區', true);
+  if (!p.date || !p.time) return showToast('請填寫面試日期與時間', true);
+
+  let dateStr = p.date + ' ' + p.time;
+  const dm = p.date.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (dm) {
+    const dObj = new Date(parseInt(dm[1], 10), parseInt(dm[2], 10) - 1, parseInt(dm[3], 10));
+    const wk = ['日', '一', '二', '三', '四', '五', '六'][dObj.getDay()];
+    dateStr = `${parseInt(dm[2], 10)}/${parseInt(dm[3], 10)}（${wk}）${p.time}`;
+  }
+  const mapQuery = p.address || (p.lat && p.lng ? (p.lat + ',' + p.lng) : '');
+  const lines = [
+    `📅【優佳人力資源｜面試通知】`,
+    `${p.name} 您好，已為您安排面試，請準時前往：`,
+    `🏢 面試廠區：${p.client}`,
+    `🗓️ 面試時間：${dateStr}`
+  ];
+  if (p.address) lines.push(`📍 報到地點：${p.address}`);
+  if (p.contact) lines.push(`📞 聯絡窗口：${p.contact}`);
+  if (p.items)   lines.push(`🎒 攜帶物品：${p.items}`);
+  if (p.note)    lines.push(`📝 注意事項：${p.note}`);
+  if (mapQuery)  lines.push(`🗺️ 地圖導航：https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapQuery)}`);
+  lines.push(`\n收到請回覆「確認參加」，祝您面試順利！`);
+  copyText(lines.join('\n'));
+  showToast('✅ 已複製面試通知文字，可直接貼到 LINE 聊天室（0 額度消耗）');
+}
+
+async function sendInterviewNotify() {
+  const p = collectInterviewPayload();
+  if (!p.client) return showToast('請先選擇或輸入面試廠區', true);
+  if (!p.date || !p.time) return showToast('請填寫面試日期與時間', true);
+  if (!p.lineId) return showToast('該員工尚未綁定 LINE，請改用「複製文字手動傳」', true);
+
+  const btn = document.getElementById('iv-send-btn');
+  btn.disabled = true;
+  btn.textContent = '⏳ 推播中…';
+
+  const res = await adminPost('admin_send_interview_notify', p);
+  if (res.success) {
+    showToast('✅ 已推播面試通知卡給 ' + p.name + '！');
+    closeModal();
+  } else {
+    showToast(res.error || '推播失敗', true);
+    btn.disabled = false;
+    btn.textContent = '📨 LINE 推播面試通知卡';
+  }
 }
 
 async function viewResume(name) {
