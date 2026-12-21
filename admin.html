@@ -54,8 +54,12 @@
     .btn-outline { background: #fff; color: var(--text); border: 1.5px solid var(--border); }
     .table-wrap { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 600px; }
-    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); }
-    th { background: #f8fafc; color: var(--muted); font-weight: 700; white-space: nowrap; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    th { background: #faf6ef; color: var(--navy); font-weight: 700; white-space: nowrap; border-bottom: 2px solid var(--border); }
+    .emp-table th, .emp-table td { text-align: center; }
+    .emp-table th:nth-child(3), .emp-table td:nth-child(3) { text-align: left; padding-left: 14px; }
+    .col-center { text-align: center !important; }
+    .act-btns { display: inline-flex; gap: 5px; justify-content: center; align-items: center; white-space: nowrap; }
     .badge { display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
     .b-pending { background: #fef3c7; color: #92400e; }
     .b-approved { background: #dcfce7; color: #166534; }
@@ -282,7 +286,7 @@
         <input type="text" id="emp-search" placeholder="搜尋姓名或工號…" oninput="renderEmployees()">
       </div>
       <div class="table-wrap">
-        <table>
+        <table class="emp-table">
           <thead><tr><th>工號</th><th>姓名</th><th>派工廠區</th><th>LINE綁定</th><th>手續費</th><th>狀態</th><th>操作</th></tr></thead>
           <tbody id="emp-body"></tbody>
         </table>
@@ -297,7 +301,7 @@
       </h2>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>廠區名稱</th><th>日/夜時薪</th><th>班別時間</th><th>休息</th><th>打卡範圍</th><th>操作</th></tr></thead>
+          <thead><tr><th>廠區名稱</th><th>日/夜時薪</th><th>班別時間</th><th class="col-center">休息</th><th class="col-center">打卡範圍</th><th class="col-center">操作</th></tr></thead>
           <tbody id="client-body"></tbody>
         </table>
       </div>
@@ -312,7 +316,7 @@
       <div id="ai-missed-box" style="margin-bottom:14px;"></div>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>分類</th><th>關鍵字／問題</th><th>標準答案</th><th>狀態</th><th>操作</th></tr></thead>
+          <thead><tr><th>分類</th><th>關鍵字／問題</th><th>標準答案</th><th class="col-center">狀態</th><th class="col-center">操作</th></tr></thead>
           <tbody id="kb-body"></tbody>
         </table>
       </div>
@@ -757,11 +761,13 @@ async function loadClients() {
       <td><strong>${c.name}</strong></td>
       <td>${rateHtml}</td>
       <td>${timeHtml}</td>
-      <td>${c.restHours}h</td>
-      <td>${c.radius}m</td>
-      <td style="white-space:nowrap;">
-        <button class="btn btn-sm btn-outline" onclick="openClientModal(${idx})">編輯</button>
-        <button class="btn btn-sm btn-red" onclick="deleteClient('${c.name}')">刪除</button>
+      <td class="col-center">${c.restHours}h</td>
+      <td class="col-center">${c.radius}m</td>
+      <td class="col-center">
+        <div class="act-btns">
+          <button class="btn btn-sm btn-outline" onclick="openClientModal(${idx})">編輯</button>
+          <button class="btn btn-sm btn-red" onclick="deleteClient('${c.name}')">刪除</button>
+        </div>
       </td>
     </tr>`;
   }).join('');
@@ -788,6 +794,9 @@ function openClientModal(idx) {
       <label>日班結束<input id="c-de" value="${c.dayEnd||''}" placeholder="16:30"></label>
       <label>夜班開始<input id="c-ns" value="${c.nightStart||''}" placeholder="無夜班請留空"></label>
       <label>夜班結束<input id="c-ne" value="${c.nightEnd||''}" placeholder="無夜班請留空"></label>
+      <label style="grid-column:1 / -1;">廠區地址（通知面試時會自動帶入，可隨時修改）
+        <input id="c-addr" value="${(c.address||'').replace(/"/g, '&quot;')}" placeholder="例：桃園市中壢區新生路二段334號">
+      </label>
     </div>
     <label style="display:block;font-size:12px;font-weight:700;color:var(--muted);margin-top:10px;">注意事項（核准通知與 AI 客服都會讀取）
       <textarea id="c-notice" rows="3" style="width:100%;margin-top:4px;">${c.notice||''}</textarea>
@@ -817,6 +826,7 @@ async function saveClient() {
     dayEnd: document.getElementById('c-de').value.trim(),
     nightStart: document.getElementById('c-ns').value.trim(),
     nightEnd: document.getElementById('c-ne').value.trim(),
+    address: document.getElementById('c-addr').value.trim(),
     notice: document.getElementById('c-notice').value.trim()
   });
   if (res.success) { showToast('✅ 廠區設定已儲存'); closeModal(); loadClients(); }
@@ -848,12 +858,14 @@ function renderEmployees() {
       <td>${e.lineId ? '<span class="badge b-approved">已綁定</span>' : '<span class="badge b-pending">未綁定</span>'}</td>
       <td>$${e.transferFee}</td>
       <td>${e.blacklist ? '<span class="badge b-rejected">黑名單</span>' : '<span class="badge b-approved">正常</span>'}</td>
-      <td style="white-space:nowrap;">
-        <button class="btn btn-sm btn-outline" onclick="openEmpModal(${e.rowIndex})">設定</button>
-        <button class="btn btn-sm" onclick="viewResume('${e.name.replace(/'/g, '')}')">📄 履歷</button>
-        <button class="btn btn-sm btn-green" onclick="quickDownloadResumePdf('${e.name.replace(/'/g, '')}')">📥 下載履歷</button>
-        <button class="btn btn-sm btn-outline" onclick="openInterviewModal(${e.rowIndex})">📅 通知面試</button>
-        <button class="btn btn-sm btn-outline" onclick="viewPhotos('${e.name.replace(/'/g, '')}')">📷 證件照</button>
+      <td>
+        <div class="act-btns">
+          <button class="btn btn-sm btn-outline" onclick="openEmpModal(${e.rowIndex})">設定</button>
+          <button class="btn btn-sm" onclick="viewResume('${e.name.replace(/'/g, '')}')">📄 履歷</button>
+          <button class="btn btn-sm btn-green" onclick="quickDownloadResumePdf('${e.name.replace(/'/g, '')}')">📥 下載履歷</button>
+          <button class="btn btn-sm btn-outline" onclick="openInterviewModal(${e.rowIndex})">📅 通知面試</button>
+          <button class="btn btn-sm btn-outline" onclick="viewPhotos('${e.name.replace(/'/g, '')}')">📷 證件照</button>
+        </div>
       </td>
     </tr>
   `).join('');
@@ -948,8 +960,11 @@ function openInterviewModal(rowIndex) {
       <label>面試時間<input id="iv-time" type="time" value="09:30"></label>
     </div>
     <div class="form-grid" style="margin-top:8px;">
-      <label style="grid-column:1 / -1;">報到地點／詳細地址（導航按鈕優先使用此地址）
+      <label style="grid-column:1 / -1;">報到地點／詳細地址（選廠區會自動帶入，也可直接手動改打）
         <input id="iv-addr" placeholder="例：桃園市〇〇區〇〇路○號（大門警衛室換證找林小姐）">
+      </label>
+      <label id="iv-save-addr-wrap" style="grid-column:1 / -1;display:none;flex-direction:row;align-items:center;gap:6px;font-size:12.5px;color:var(--navy);cursor:pointer;">
+        <input type="checkbox" id="iv-save-addr" style="width:auto;"> 順便記住此地址到「廠區設定」（下次選此廠區自動帶入）
       </label>
       <label>現場聯絡窗口<input id="iv-contact" placeholder="例：優佳管理師 09XX-XXX-XXX（選填）"></label>
       <label>其他攜帶物品<input id="iv-items-extra" placeholder="例：大頭照2張、存摺影本（選填）"></label>
@@ -977,16 +992,32 @@ function onIvClientChange() {
   document.getElementById('iv-custom-wrap').style.display = (val === '__custom__') ? 'block' : 'none';
   const hint = document.getElementById('iv-gps-hint');
   const noteEl = document.getElementById('iv-note');
+  const addrEl = document.getElementById('iv-addr');
+  const saveWrap = document.getElementById('iv-save-addr-wrap');
+  const saveChk = document.getElementById('iv-save-addr');
   const c = CLIENTS.find(x => x.name === val);
   if (c) {
+    // 自動帶入已設定的廠區地址（若原本為空或為上一個自動帶入的值）；仍可自由改打
+    if (!addrEl.value.trim() || addrEl.dataset.autoAddr === '1') {
+      addrEl.value = c.address || '';
+      addrEl.dataset.autoAddr = '1';
+    }
+    saveWrap.style.display = 'flex';
+    // 該廠區尚未存地址時預設打勾，幫管理師省下之後重打的麻煩；已有地址則預設不勾，避免臨時面試地點覆蓋主地址
+    saveChk.checked = !c.address;
+
     if (c.notice && (!noteEl.value.trim() || noteEl.dataset.autoNotice === '1')) {
       noteEl.value = c.notice;
       noteEl.dataset.autoNotice = '1';
     }
-    hint.textContent = (c.lat && c.lng)
-      ? '🗺️ 已帶入「' + c.name + '」廠區定位座標，若未填地址也會自動產生 Google 地圖導航按鈕。'
-      : '';
+    const hints = [];
+    if (c.address) hints.push('📍 已自動帶入「' + c.name + '」廠區地址（可直接修改或補充集合點）');
+    else if (c.lat && c.lng) hints.push('🗺️ 已帶入「' + c.name + '」定位座標；若填入地址並勾選上方選項，下次將自動帶入');
+    hint.textContent = hints.join('；');
   } else {
+    saveWrap.style.display = 'none';
+    saveChk.checked = false;
+    if (addrEl.dataset.autoAddr === '1') addrEl.value = '';
     hint.textContent = '';
   }
 }
@@ -1005,10 +1036,12 @@ function collectInterviewPayload() {
   const items = checkedItems.join('、');
   const note = document.getElementById('iv-note').value.trim();
   const cObj = CLIENTS.find(x => x.name === client);
+  const saveAddrEl = document.getElementById('iv-save-addr');
   return {
     name: e ? e.name : '',
     lineId: e ? (e.lineId || '') : '',
     client, date, time, address, contact, items, note,
+    saveAddress: !!(saveAddrEl && saveAddrEl.checked && cObj),
     lat: cObj && cObj.lat ? String(cObj.lat) : '',
     lng: cObj && cObj.lng ? String(cObj.lng) : ''
   };
@@ -1056,6 +1089,7 @@ async function sendInterviewNotify() {
   const res = await adminPost('admin_send_interview_notify', p);
   if (res.success) {
     showToast('✅ 已推播面試通知卡給 ' + p.name + '！');
+    if (p.saveAddress) loadClients();
     closeModal();
   } else {
     showToast(res.error || '推播失敗', true);
