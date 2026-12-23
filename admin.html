@@ -175,17 +175,23 @@
     </div>
 
     <div class="card">
-      <h2>📋 當日出勤明細</h2>
+      <h2>
+        <span>📋 當日出勤明細</span>
+        <button class="btn btn-sm btn-amber" id="btn-remind-all-out" style="display:none;" onclick="remindAllClockOut()">🏁 一鍵提醒「打卡中」打下班卡</button>
+      </h2>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>廠區</th><th>姓名</th><th>班別</th><th>上下班打卡時間</th><th>狀態</th><th>工時(正/加)</th><th>薪資</th><th>備註</th><th>操作</th></tr></thead>
+          <thead><tr><th>廠區</th><th>姓名</th><th>班別</th><th>上下班打卡時間</th><th>狀態</th><th>工時(正/加)</th><th>薪資</th><th>備註</th><th class="col-center">操作</th></tr></thead>
           <tbody id="dash-attend-body"></tbody>
         </table>
       </div>
     </div>
 
     <div class="card">
-      <h2>⏳ 已核准但尚未打卡</h2>
+      <h2>
+        <span>⏳ 已核准但尚未打上班卡</span>
+        <button class="btn btn-sm btn-amber" id="btn-remind-all-in" style="display:none;" onclick="remindAllClockIn()">🔔 一鍵全部提醒打上班卡</button>
+      </h2>
       <div id="dash-missing-list" style="font-size:14px;color:var(--muted);"></div>
     </div>
   </div>
@@ -480,11 +486,20 @@ async function loadDashboard() {
   }
 
   window._DASH_ATTEND = res.attendList || [];
+  window._DASH_MISSING = res.notArrived || [];
+
+  const workingList = window._DASH_ATTEND.filter(a => a.status === '打卡中');
+  const btnOutAll = document.getElementById('btn-remind-all-out');
+  if (btnOutAll) {
+    btnOutAll.style.display = workingList.length ? 'inline-flex' : 'none';
+    btnOutAll.textContent = `🏁 一鍵提醒「打卡中」打下班卡（${workingList.length}人）`;
+  }
+
   const tbody = document.getElementById('dash-attend-body');
   if (!res.attendList.length) {
     tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;color:var(--muted);">當日尚無打卡紀錄</td></tr>';
   } else {
-    tbody.innerHTML = res.attendList.map(a => {
+    tbody.innerHTML = res.attendList.map((a, idx) => {
       const stCls = a.status === '打卡中' ? 'b-working' : (a.status === '已下班' ? 'b-approved' : 'b-rejected');
       const timeTxt = `<strong style="color:var(--navy);">${a.clockInTime || '—'}</strong> → ${a.clockOutTime === '打卡中' ? '<span style="color:var(--primary);font-weight:700;">打卡中</span>' : (a.clockOutTime || '—')}`;
       return `
@@ -497,22 +512,41 @@ async function loadDashboard() {
         <td>${a.normalHours} / ${a.overtimeHours}</td>
         <td>$${Number(a.salary).toLocaleString()}</td>
         <td>${a.note}</td>
-        <td style="white-space:nowrap;">
-          ${a.status !== '已下班' ? `<button class="btn btn-sm btn-outline" onclick="openForceClose(${a.rowIndex},'${a.name.replace(/'/g, '')}','${a.shift}')">補下班</button>` : ''}
-          <button class="btn btn-sm" onclick="openEditDaily(${a.rowIndex})">✏️ 修正</button>
+        <td class="col-center">
+          <div class="act-btns">
+            ${a.status === '打卡中' ? `<button class="btn btn-sm btn-amber" onclick="remindOnePunch('out', ${idx})">🔔 催下班卡</button>` : ''}
+            ${a.status !== '已下班' ? `<button class="btn btn-sm btn-outline" onclick="openForceClose(${a.rowIndex},'${a.name.replace(/'/g, '')}','${a.shift}')">補下班</button>` : ''}
+            <button class="btn btn-sm" onclick="openEditDaily(${a.rowIndex})">✏️ 修正</button>
+          </div>
         </td>
       </tr>
     `;
     }).join('');
   }
 
+  const btnInAll = document.getElementById('btn-remind-all-in');
+  if (btnInAll) {
+    btnInAll.style.display = window._DASH_MISSING.length ? 'inline-flex' : 'none';
+    btnInAll.textContent = `🔔 一鍵全部提醒打上班卡（${window._DASH_MISSING.length}人）`;
+  }
+
   const mBox = document.getElementById('dash-missing-list');
   if (!res.notArrived.length) {
     mBox.textContent = '✅ 今日已核准人員皆已打卡（或今日無排班）';
   } else {
-    mBox.innerHTML = res.notArrived.map(m =>
-      `<span class="badge b-pending" style="margin:3px;font-size:13px;">${m.client} · ${m.name}（${m.shift}）</span>`
-    ).join('');
+    mBox.innerHTML = res.notArrived.map((m, idx) => `
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-bottom:1px solid #f1ece4;gap:8px;flex-wrap:wrap;">
+        <div>
+          <span class="badge b-pending" style="font-size:12.5px;">${m.client}</span>
+          <strong style="margin-left:6px;color:var(--navy);">${m.name}</strong>
+          <span style="color:var(--muted);font-size:12.5px;margin-left:4px;">（${m.shift}）</span>
+        </div>
+        <div class="act-btns">
+          <button class="btn btn-sm btn-amber" onclick="remindOnePunch('in', ${idx})">🔔 LINE 提醒上班卡</button>
+          <button class="btn btn-sm btn-outline" onclick="copyPunchRemindText('in', ${idx})">📋 複製(0額度)</button>
+        </div>
+      </div>
+    `).join('');
   }
 
   // 近期異常稽核紀錄
@@ -565,6 +599,63 @@ async function deletePunchRow(rowIndex) {
   if (!confirm('確定刪除此筆異常打卡紀錄？')) return;
   const res = await adminPost('admin_force_close_punch', { rowIndex, mode: 'delete' });
   if (res.success) { showToast('已刪除'); closeModal(); loadDashboard(); }
+}
+
+// ---- 主管手動提醒打上班卡／下班卡（精準控制 200 則額度）----
+async function remindOnePunch(type, idx) {
+  const item = type === 'in' ? (window._DASH_MISSING || [])[idx] : (window._DASH_ATTEND || [])[idx];
+  if (!item) return;
+  const label = type === 'in' ? '上班卡' : '下班卡';
+  if (!confirm(`確定要發送 LINE 提醒「${item.name}」（${item.client}）打${label}嗎？（將消耗 1 則推播額度）`)) return;
+  const res = await adminPost('admin_remind_punch', {
+    type,
+    targets: [{ name: item.name, client: item.client, shift: item.shift, lineId: item.lineId || '' }]
+  });
+  if (res.success) {
+    if (res.sent > 0) showToast(`✅ 已發送打${label}提醒給 ${item.name}`);
+    else showToast(`⚠️ ${item.name} 尚未綁定 LINE 或推播失敗，請改用「複製」手動傳`, true);
+  } else {
+    showToast(res.error || '發送失敗', true);
+  }
+}
+
+function copyPunchRemindText(type, idx) {
+  const item = type === 'in' ? (window._DASH_MISSING || [])[idx] : (window._DASH_ATTEND || [])[idx];
+  if (!item) return;
+  const liffUrl = 'https://liff.line.me/2013073535-zSw0Nl0F';
+  const txt = type === 'out'
+    ? `🏁【下班打卡提醒】\n${item.name} 您好！提醒您今日在「${item.client}」（${item.shift}）下班時，記得點選 LINE 下方選單「📍 上下班打卡」完成下班結算喔！\n👉 快速打卡：${liffUrl}`
+    : `⏰【上班打卡提醒】\n${item.name} 您好！您今日已排定「${item.client}」（${item.shift}），若已抵達廠區請記得點選 LINE 下方選單「📍 上下班打卡」完成上班打卡喔！\n👉 快速打卡：${liffUrl}`;
+  copyText(txt);
+  showToast('✅ 已複製提醒文字（0 額度消耗）');
+}
+
+async function remindAllClockIn() {
+  const list = window._DASH_MISSING || [];
+  if (!list.length) return showToast('目前沒有尚未打上班卡的人員');
+  if (!confirm(`確定要透過 LINE 提醒這 ${list.length} 位尚未打上班卡的同仁嗎？（最多消耗 ${list.length} 則推播額度）`)) return;
+  const res = await adminPost('admin_remind_punch', {
+    type: 'in',
+    targets: list.map(m => ({ name: m.name, client: m.client, shift: m.shift, lineId: m.lineId || '' }))
+  });
+  if (res.success) {
+    const skipTxt = (res.skipped && res.skipped.length) ? `（未綁定略過：${res.skipped.join('、')}）` : '';
+    showToast(`✅ 已發送 ${res.sent} 則上班卡提醒${skipTxt}`);
+  } else showToast(res.error || '發送失敗', true);
+}
+
+async function remindAllClockOut() {
+  const list = (window._DASH_ATTEND || []).filter(a => a.status === '打卡中');
+  if (!list.length) return showToast('目前沒有「打卡中」的同仁');
+  if (!confirm(`確定要透過 LINE 提醒這 ${list.length} 位「打卡中」同仁記得打下班卡嗎？（最多消耗 ${list.length} 則推播額度）`)) return;
+  const res = await adminPost('admin_remind_punch', {
+    type: 'out',
+    targets: list.map(a => ({ name: a.name, client: a.client, shift: a.shift, lineId: a.lineId || '' }))
+  });
+  if (res.success) {
+    const skipTxt = (res.skipped && res.skipped.length) ? `（未綁定略過：${res.skipped.join('、')}）` : '';
+    showToast(`✅ 已發送 ${res.sent} 則下班卡提醒${skipTxt}`);
+  } else showToast(res.error || '發送失敗', true);
 }
 
 function openEditDaily(rowIndex) {
